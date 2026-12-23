@@ -124,7 +124,9 @@ function renderDividas() {
     const st = STATUS_DIVIDA[d.status] || STATUS_DIVIDA.em_dia;
     const hasSistema = d.sistema === 'price' || d.sistema === 'sac';
     const totalPgtos = ((d.pagamentos || []).reduce((s, p) => s + (p.amount || 0), 0)) + ((d.amortizacoesExtra || []).reduce((s, a) => s + (a.amount || 0), 0));
-    const totalRef = calcTotalComJuros(d) || d.totalAmount || 0;
+    // Com parcelasBase o total calculado é só o que vem depois da amortização: soma o que já foi pago até ela
+    const pagoAteBase = temBaseParcelas(d) ? (d.amortizacoesExtra || []).reduce((s, a) => s + (a.amount || 0), 0) + (d.pagamentos || []).filter(p => (p.parcela || 0) <= d.parcelasBase).reduce((s, p) => s + (p.amount || 0), 0) : 0;
+    const totalRef = (calcTotalComJuros(d) || d.totalAmount || 0) + pagoAteBase;
     const pctPago = (d.status === 'paga') ? 100 : (totalRef > 0 ? Math.min(100, Math.round((totalPgtos / totalRef) * 100)) : 0);
     const saldoDev = saldoDivida(d);
     const restante = saldoDev;
@@ -554,7 +556,10 @@ function confirmarPagarAmortizacao() {
   } else {
     const sistema = d.sistema || 'simples';
     const taxa = (d.taxaMensal || 0) / 100;
-    const parcelasRestantes = d.totalParcelas - (d.parcelasPagas || 0);
+    const parcelasRestantes = Math.max(1, d.totalParcelas - (d.parcelasPagas || 0));
+    // Amortizar nunca aumenta o prazo; conta impossível (parcela que não cobre os juros) mantém o prazo
+    const novoPrazo = x => (isFinite(x) && x > 0 ? Math.min(x, parcelasRestantes) : parcelasRestantes);
+    d.parcelasBase = d.parcelasPagas || 0;   // principal passa a ser o saldo de hoje: conta só parcelas daqui pra frente
 
     if (modo === 'prazo') {
       // Reduce number of installments, keep same payment amount
@@ -562,15 +567,15 @@ function confirmarPagarAmortizacao() {
         const pmt = d.parcelaAmount;
         // n = -log(1 - saldo*i/pmt) / log(1+i)
         const novasParcelas = Math.ceil(-Math.log(1 - novoSaldo * taxa / pmt) / Math.log(1 + taxa));
-        d.totalParcelas = (d.parcelasPagas || 0) + Math.max(1, novasParcelas);
+        d.totalParcelas = (d.parcelasPagas || 0) + novoPrazo(novasParcelas);
       } else if (sistema === 'sac' && taxa > 0) {
         const amortFixa = d.parcelaAmount - (saldoAtual * taxa);
         const novasParcelas = Math.ceil(novoSaldo / amortFixa);
-        d.totalParcelas = (d.parcelasPagas || 0) + Math.max(1, novasParcelas);
+        d.totalParcelas = (d.parcelasPagas || 0) + novoPrazo(novasParcelas);
       } else {
         const pmt = d.parcelaAmount;
         const novasParcelas = Math.ceil(novoSaldo / pmt);
-        d.totalParcelas = (d.parcelasPagas || 0) + Math.max(1, novasParcelas);
+        d.totalParcelas = (d.parcelasPagas || 0) + novoPrazo(novasParcelas);
       }
       // Recalculate totalAmount
       d.principal = novoSaldo;
@@ -684,19 +689,21 @@ function abrirTabelaAmort(id) {
   const principal = d.principal || d.totalAmount || 0;
   const taxaMensal = d.taxaMensal || 0;
   const nParcelas = d.totalParcelas || 0;
-  const dataInicio = d.dataInicio || '';
+  // Depois de uma amortização a tabela recomeça na parcela seguinte, com o saldo que sobrou
+  const calc = parcelasDoCalculo(d);
+  const dataInicio = d.dataInicio ? addMesesData(d.dataInicio, calc.base) : '';
   const parcelasPagas = d.parcelasPagas || 0;
   const iofTotal = (d.iofBasico || 0) + (d.iofAdc || 0);
 
   cabecalhoAmort();
   document.getElementById('amort-modal-title').textContent = `Tabela de Amortização — ${d.desc}`;
 
-  const { tabela, totalJuros, totalAmort, totalPago } = gerarTabelaAmortizacao(principal, taxaMensal, nParcelas, sistema, dataInicio, parcelasPagas);
+  const { tabela, totalJuros, totalAmort, totalPago } = gerarTabelaAmortizacao(principal, taxaMensal, calc.n, sistema, dataInicio, calc.pagas);
 
   // Resumo
   document.getElementById('amort-resumo').innerHTML = `
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Principal</p>
+      <p style="font-size:11px;color:var(--muted);">${calc.base ? 'Saldo após amortização (parcelas 1 a ' + calc.base + ' já pagas)' : 'Principal'}</p>
       <p style="font-size:16px;font-weight:800;color:var(--text);">${brl(principal)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
@@ -727,7 +734,7 @@ function abrirTabelaAmort(id) {
     const isPago = r.pago;
     const rowBg = isPago ? 'background:#f0fdf4;' : '';
     return `<tr style="border-bottom:1px solid var(--surface-2);${rowBg}">
-      <td style="padding:8px 12px;text-align:center;font-weight:600;">${r.n}</td>
+      <td style="padding:8px 12px;text-align:center;font-weight:600;">${r.n + calc.base}</td>
       <td style="padding:8px 12px;text-align:center;">${formatDateBR(r.vencimento)}</td>
       <td style="padding:8px 12px;text-align:right;font-weight:600;">${brl(r.parcela)}</td>
       <td style="padding:8px 12px;text-align:right;color:#e11d48;">${brl(r.juros)}</td>
@@ -779,7 +786,7 @@ function abrirSimulAmort(id) {
   setSimulModo('prazo');
 
   const sistema = (d.sistema || 'price').toUpperCase();
-  const saldoAtual = calcSaldoDevedor(d);
+  const saldoAtual = saldoDivida(d);
   document.getElementById('simul-divida-info').innerHTML = `
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
       <div>
@@ -800,12 +807,14 @@ function abrirSimulAmort(id) {
   `;
 }
 
-// Calcula o total com juros de uma dívida (quanto será pago ao todo)
+// Calcula o total com juros de uma dívida (quanto será pago ao todo; depois de uma amortização
+// com parcelasBase: quanto será pago dali em diante)
 function calcTotalComJuros(d) {
   const sistema = d.sistema || 'simples';
   const principal = d.principal || d.totalAmount || 0;
   const taxa = (d.taxaMensal || 0) / 100;
-  const n = d.totalParcelas || 0;
+  const { n } = parcelasDoCalculo(d);
+  if (temBaseParcelas(d) && (!taxa || !n || (sistema !== 'price' && sistema !== 'sac'))) return principal;
   if (!taxa || taxa === 0 || !n) return d.totalAmount || principal;
   if (sistema === 'price') {
     const pmt = calcPMT(principal, taxa, n);
@@ -828,10 +837,23 @@ function calcTotalJuros(d) {
   return calcTotalComJuros(d) - principal;
 }
 
+// ── parcelasBase (campo opcional, gravado a cada amortização extra a partir de dez/2026) ──
+// A amortização troca `principal` pelo saldo que sobrou. As parcelas pagas ANTES dela já estão
+// descontadas ali; descontar de novo deixava o saldo menor que o real. parcelasBase diz quantas
+// parcelas já estavam pagas naquele momento: o cálculo recomeça dali. Dívida sem o campo (toda
+// dívida antiga) calcula exatamente como sempre.
+function temBaseParcelas(d) { return Number(d.parcelasBase) >= 0 && d.parcelasBase !== null && d.parcelasBase !== undefined && d.parcelasBase !== ''; }
+function parcelasDoCalculo(d) {
+  const total = d.totalParcelas || 0, pagas = d.parcelasPagas || 0;
+  if (!temBaseParcelas(d)) return { base: 0, n: total, pagas };
+  const base = Math.min(Number(d.parcelasBase), total);
+  return { base, n: total - base, pagas: Math.max(0, pagas - base) };
+}
+
 // Saldo devedor que aparece nas telas. Todo mundo (cards, modais, busca, IA) usa esta função;
 // o relatório do Telegram (reports/send_report.js) tem uma cópia: mudou aqui, muda lá.
 function saldoDivida(d) {
-  if (d.sistema === 'price' || d.sistema === 'sac') return calcSaldoDevedor(d);
+  if (d.sistema === 'price' || d.sistema === 'sac' || temBaseParcelas(d)) return calcSaldoDevedor(d);
   return Math.max(0, (d.totalAmount || 0) - (d.parcelasPagas || 0) * (d.parcelaAmount || 0));
 }
 
@@ -839,8 +861,8 @@ function calcSaldoDevedor(d) {
   const sistema = d.sistema || 'simples';
   const principal = d.principal || d.totalAmount || 0;
   const taxa = (d.taxaMensal || 0) / 100;
-  const n = d.totalParcelas || 0;
-  const pagas = d.parcelasPagas || 0;
+  const { n, pagas } = parcelasDoCalculo(d);
+  if (temBaseParcelas(d) && n <= 0) return 0;   // todas as parcelas pagas
 
   if (sistema === 'price' && taxa > 0) {
     const pmt = calcPMT(principal, taxa, n);
@@ -875,7 +897,7 @@ function calcSimulacao() {
   const totalParcelas = d.totalParcelas || 0;
   const parcelasPagas = d.parcelasPagas || 0;
   const parcelasRestantes = totalParcelas - parcelasPagas;
-  const saldoAtual = calcSaldoDevedor(d);
+  const saldoAtual = saldoDivida(d);
   const parcelaAtual = d.parcelaAmount || 0;
 
   if (valorAmort >= saldoAtual) {

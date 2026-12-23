@@ -19,6 +19,26 @@ const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Ag
 function brl(v) {
   return 'R$ ' + (Math.round((v || 0) * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
+// Nome com "<" ou "&" fazia o Telegram recusar a mensagem inteira
+function esc(v) { return String(v === null || v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+// Saldo devedor: cópia de saldoDivida()/calcSaldoDevedor() de js/11-dividas.js (mudou lá, muda aqui)
+function saldoDivida(d) {
+  const temBase = d.parcelasBase !== null && d.parcelasBase !== undefined && d.parcelasBase !== '' && Number(d.parcelasBase) >= 0;
+  const total = d.totalParcelas || 0;
+  const base = temBase ? Math.min(Number(d.parcelasBase), total) : 0;
+  const n = total - base, pagas = Math.max(0, (d.parcelasPagas || 0) - base);
+  if (!(d.sistema === 'price' || d.sistema === 'sac' || temBase)) return Math.max(0, (d.totalAmount || 0) - (d.parcelasPagas || 0) * (d.parcelaAmount || 0));
+  if (n <= 0) return temBase ? 0 : Math.max(0, d.principal || d.totalAmount || 0);
+  const principal = d.principal || d.totalAmount || 0, taxa = (d.taxaMensal || 0) / 100;
+  if (d.sistema === 'price' && taxa > 0) {
+    const f = Math.pow(1 + taxa, n), pmt = principal * (taxa * f) / (f - 1);
+    let saldo = principal;
+    for (let i = 0; i < pagas; i++) saldo -= pmt - saldo * taxa;
+    return Math.max(0, saldo);
+  }
+  return Math.max(0, principal - (principal / n) * pagas);
+}
 function fbToArray(obj) {
   if (!obj) return [];
   if (Array.isArray(obj)) return obj.filter(Boolean);
@@ -55,7 +75,7 @@ async function gerarLeituraIA(relatorioHtml, nome) {
     const data = await res.json();
     if (data.stop_reason === 'refusal') return null;
     const out = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join(' ').trim();
-    return out ? out.replace(/</g, '&lt;').replace(/>/g, '&gt;') : null;
+    return out ? esc(out) : null;
   } catch (e) {
     console.error('Leitura IA falhou (segue sem):', e.message);
     return null;
@@ -133,7 +153,7 @@ async function main() {
     const investments = scopeName ? investmentsAll.filter(i => i.titular === scopeName) : investmentsAll;
 
     const L = [];
-    L.push(`<b>💰 FinançasCasal — ${scopeName ? scopeName : 'Geral (casal)'}</b>`);
+    L.push(`<b>💰 FinançasCasal — ${scopeName ? esc(scopeName) : 'Geral (casal)'}</b>`);
     L.push(`<i>${fechamentoMes ? 'Fechamento de ' + MESES[dPrev.getMonth()] : MESES[hoje.getMonth()] + ' (parcial, dia ' + diaDoMes + ')'}</i>`);
     L.push('');
 
@@ -147,7 +167,7 @@ async function main() {
       const rec = acc.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
       const desp = acc.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && t.pago !== false).reduce((s, t) => s + amountBrl(t), 0);
       const bal = rec - desp; saldoTotal += bal;
-      L.push(`• ${a.label || bankName(a)}: <b>${brl(bal)}</b>`);
+      L.push(`• ${esc(a.label || bankName(a))}: <b>${brl(bal)}</b>`);
     });
     L.push(`<b>Total: ${brl(saldoTotal)}</b>`);
     L.push('');
@@ -172,7 +192,7 @@ async function main() {
       porSub[k] = (porSub[k] || 0) + amountBrl(t);
     });
     const top = Object.entries(porSub).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    if (top.length) { L.push(`<b>🏷️ Top subcategorias</b>`); top.forEach(([c, v]) => L.push(`• ${c}: ${brl(v)}`)); L.push(''); }
+    if (top.length) { L.push(`<b>🏷️ Top subcategorias</b>`); top.forEach(([c, v]) => L.push(`• ${esc(c)}: ${brl(v)}`)); L.push(''); }
 
     // Próximas faturas
     const fats = [];
@@ -195,7 +215,7 @@ async function main() {
         break;
       }
     });
-    if (fats.length) { fats.sort((a, b) => a.dias - b.dias); L.push(`<b>💳 Próximas faturas</b>`); fats.forEach(f => L.push(`• ${f.nome}: <b>${brl(f.total)}</b> — vence em ${f.dias} dia${f.dias !== 1 ? 's' : ''}`)); L.push(''); }
+    if (fats.length) { fats.sort((a, b) => a.dias - b.dias); L.push(`<b>💳 Próximas faturas</b>`); fats.forEach(f => L.push(`• ${esc(f.nome)}: <b>${brl(f.total)}</b> — vence em ${f.dias} dia${f.dias !== 1 ? 's' : ''}`)); L.push(''); }
 
     // Parcelas terminando
     const term = txs.filter(t => {
@@ -209,10 +229,10 @@ async function main() {
     if (!scopeName) {
       const est = [];
       Object.keys(catOrcGroup).forEach(cat => {
-        const plan = budget[`${alvoYM}-${cat}`] || 0;
+        const plan = budget[`${alvoYM}-${cat.replace(/[.#$/\[\]]/g, '_')}`] || 0;
         if (plan <= 0) return;
         const real = txsAll.filter(t => t.type === 'despesa' && t.category === cat && (t.date || '').startsWith(alvoYM)).reduce((s, t) => s + amountBrl(t), 0);
-        if (real > plan) est.push(`• ${cat}: ${brl(real)} (planejado ${brl(plan)})`);
+        if (real > plan) est.push(`• ${esc(cat)}: ${brl(real)} (planejado ${brl(plan)})`);
       });
       if (est.length) { L.push(`⚠️ <b>Orçamento estourado</b>`); est.forEach(e => L.push(e)); L.push(''); }
     }
@@ -222,10 +242,7 @@ async function main() {
     L.push(`<b>📈 Patrimônio</b>`);
     L.push(`• Investido: ${brl(invTotal)}`);
     if (!scopeName) {
-      const dividaTotal = debts.filter(d => d.status !== 'paga').reduce((s, d) => {
-        const pago = (d.pagamentos || []).reduce((x, p) => x + (p.amount || 0), 0) + (d.amortizacoesExtra || []).reduce((x, a) => x + (a.amount || 0), 0);
-        return s + Math.max(0, (d.total || d.principal || 0) - pago);
-      }, 0);
+      const dividaTotal = debts.filter(d => d.status !== 'paga').reduce((s, d) => s + saldoDivida(d), 0);   // mesmo número da tela Dívidas
       if (dividaTotal > 0) L.push(`• Dívidas em aberto: ${brl(dividaTotal)}`);
       L.push(`• Líquido (contas + invest − dívidas): <b>${brl(saldoTotal + invTotal - dividaTotal)}</b>`);
     } else {
@@ -253,14 +270,15 @@ async function main() {
   };
   relatorioCasal = await comLeitura(relatorioCasal, null);
 
+  let enviados = 0, falhas = 0;
   async function enviar(chatId, texto) {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text: texto, parse_mode: 'HTML', disable_web_page_preview: true })
     });
     const body = await res.json();
-    if (!body.ok) console.error(`Falha ao enviar para ${chatId}:`, body.description);
-    else console.log(`Enviado para ${chatId}`);
+    if (!body.ok) { falhas++; console.error(`Falha ao enviar para ${chatId}:`, body.description); }
+    else { enviados++; console.log(`Enviado para ${chatId}`); }
   }
 
   for (const d of destinos) {
@@ -270,7 +288,11 @@ async function main() {
       await enviar(d.id, cachePessoa[d.nome]);
     }
   }
+  // Nada chegou: não marca como enviado (o próximo gatilho tenta de novo) e o Actions fica vermelho.
+  // Chegou em parte: marca, senão quem já recebeu ganharia tudo repetido, mas também acusa a falha.
+  if (!enviados) throw new Error('nenhuma mensagem foi entregue');
   await rtdb.ref('reportMeta').update({ lastSentAt: new Date().toISOString(), lastTrigger: process.env.TRIGGER || 'desconhecido' });
+  if (falhas) throw new Error(`${falhas} mensagem(ns) não foram entregues`);
   console.log('Relatório concluído.');
   process.exit(0);
 }
