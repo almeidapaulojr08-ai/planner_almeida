@@ -459,7 +459,7 @@ function del(id) {
     const ehParcela = !!(t && ((t.parcelaTotal && t.parcelaTotal > 1) || xn));
     if (ehParcela) {
       const desc = (t.desc || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || 'transação';
-      aviso.innerHTML = `Esta é a parcela <strong>${xn || '?'}</strong> de um parcelamento: «${desc}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
+      aviso.innerHTML = `⚠️ Esta é a parcela <strong>${xn || '?'}</strong> de um parcelamento: «${desc}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
       aviso.style.display = 'block';
     } else {
       aviso.style.display = 'none';

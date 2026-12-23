@@ -646,6 +646,8 @@ textarea.finput { height: auto; padding: 10px 12px; }
   .medidor { align-self: center; }
   .fatores { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 16px; }
   .fatores .exec-titulo { grid-column: 1 / -1; }
+  .fatores { align-items: end; }
+  .fator > div span:first-child { white-space: normal; }
   .kpi-top { flex-wrap: nowrap; }
   .kpi-label { font-size: 12.5px; line-height: 1.3; }
   #cat-list { grid-template-columns: minmax(0, 1fr); }
