@@ -23,10 +23,10 @@ function renderHistPagamentos(d) {
     const dataFmt = dt.length === 3 ? `${dt[2]}/${dt[1]}/${dt[0]}` : '-';
     const isParcela = p.tipo === 'parcela';
     const badge = isParcela
-      ? `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--tint-green);color:var(--on-green);">Parcela ${p.parcela || ''}</span>`
+      ? `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--tint-green);color:var(--on-green);">Parcela ${escapeHtml(p.parcela || '')}</span>`
       : `<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--tint-indigo);color:#4f46e5;">Amortização</span>`;
-    const titular = p.titular || d.titular || '-';
-    const banco = p.banco || '-';
+    const titular = escapeHtml(p.titular || d.titular || '-');
+    const banco = escapeHtml(p.banco || '-');
     return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--surface-2);font-size:12px;">
       <span style="color:var(--text-3);min-width:72px;">${dataFmt}</span>
       ${badge}
@@ -56,7 +56,7 @@ function renderDividas() {
   const statusFilter = document.getElementById('div-status-filter')?.value || '';
 
   let debts = S.debts.filter(d => {
-    if (search && !d.desc.toLowerCase().includes(search) && !(BANKS[d.bank]?.name||'').toLowerCase().includes(search)) return false;
+    if (search && !(d.desc || '').toLowerCase().includes(search) && !(BANKS[d.bank]?.name||'').toLowerCase().includes(search)) return false;
     if (statusFilter && d.status !== statusFilter) return false;
     return true;
   });
@@ -380,8 +380,7 @@ function salvarDivida() {
     bank: banco, desc, sistema, principal, totalAmount: totalAmount || (parcelaAmount * totalParcelas),
     parcelaAmount, totalParcelas, parcelasPagas, vencimentoDia, status, titular,
     taxaMensal, taxaInadimpl, taxaEfetivaAnual, taxaAnual,
-    iofBasico, iofAdc, dataInicio,
-    amortizacoesExtra: []
+    iofBasico, iofAdc, dataInicio
   };
 
   S.debts = S.debts || [];
@@ -453,7 +452,7 @@ function filtrarContasPgto(prefix) {
   const contaSel = document.getElementById(prefix + '-conta');
   const contas = S.accounts.filter(a => a.accountType === 'conta' && a.owner === titular);
   contaSel.innerHTML = contas.length
-    ? contas.map(a => `<option value="${a.id}">${BANKS[a.bank]?.name || a.bank} — ${a.label}</option>`).join('')
+    ? contas.map(a => `<option value="${a.id}">${escapeHtml(bankOf(a.bank).name)} — ${escapeHtml(a.label)}</option>`).join('')
     : `<option value="">Nenhuma conta para ${titular}</option>`;
 }
 
