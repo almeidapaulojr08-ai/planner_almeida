@@ -76,13 +76,13 @@ function renderCategorias() {
               <option value="essencial" ${grupo === 'essencial' ? 'selected' : ''} style="color:#10b981;">Essencial</option>
               <option value="estilo" ${grupo === 'estilo' ? 'selected' : ''} style="color:#3b82f6;">Estilo de Vida</option>
             </select>
-            <button data-cat="${escapeHtml(cat)}" onclick="deleteCatDespesa(this.dataset.cat)" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+            <button data-cat="${escapeHtml(cat)}" onclick="deleteCatDespesa(this.dataset.cat)" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Excluir categoria ${escapeHtml(cat)}"><svg class="ico-sm"><use href="#i-x"/></svg></button>
           </div>
         </div>
         ${subs.length ? `<div style="margin-top:8px;padding-left:20px;display:flex;flex-wrap:wrap;gap:6px;">
           ${subs.map(s => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--text-2);">
             ${escapeHtml(s)}
-            <button data-cat="${escapeHtml(cat)}" data-sub="${escapeHtml(s)}" onclick="deleteSubcat(this.dataset.cat,this.dataset.sub)" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 0 0 4px;" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+            <button data-cat="${escapeHtml(cat)}" data-sub="${escapeHtml(s)}" onclick="deleteSubcat(this.dataset.cat,this.dataset.sub)" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 0 0 4px;" class="ico-btn" title="Excluir" aria-label="Excluir subcategoria ${escapeHtml(s)}"><svg class="ico-sm"><use href="#i-x"/></svg></button>
           </span>`).join('')}
         </div>` : ''}
       </div>`;
@@ -101,7 +101,7 @@ function renderCategorias() {
             <input type="text" value="${escapeHtml(cat)}" onchange="renameSimpleCat('${catTab}',${i},this.value)"
               style="border:none;font-size:14px;font-weight:600;color:var(--text);background:transparent;padding:0;outline:none;width:250px;">
           </div>
-          <button onclick="deleteSimpleCat('${catTab}',${i})" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+          <button onclick="deleteSimpleCat('${catTab}',${i})" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Excluir categoria ${escapeHtml(cat)}"><svg class="ico-sm"><use href="#i-x"/></svg></button>
         </div>
       </div>`;
     });
@@ -457,8 +457,8 @@ function renderOrcamento() {
             style="width:90px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;text-align:right;color:var(--text-2);">
         </td>
         <td style="padding:10px 16px;text-align:right;font-weight:600;color:${realizado > 0 ? 'var(--text)' : 'var(--border-2)'};">${brl(realizado)}</td>
-        <td style="padding:10px 16px;text-align:right;font-weight:600;color:${atingColor};">${planejado > 0 ? ating.toFixed(2)+'%' : '0.00%'}</td>
-        <td style="padding:10px 16px;text-align:right;font-weight:500;color:var(--text-3);">${pctRec.toFixed(2)}%</td>
+        <td style="padding:10px 16px;text-align:right;font-weight:600;color:${atingColor};">${planejado > 0 ? ating.toFixed(2).replace('.', ',')+'%' : '0,00%'}</td>
+        <td style="padding:10px 16px;text-align:right;font-weight:500;color:var(--text-3);">${pctRec.toFixed(2).replace('.', ',')}%</td>
       </tr>`);
     }
 
@@ -472,8 +472,8 @@ function renderOrcamento() {
       </td>
       <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${brl(groupPlanejado)}</td>
       <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${brl(groupRealizado)}</td>
-      <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${groupAting.toFixed(2)}%</td>
-      <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${groupPctRec.toFixed(2)}%</td>
+      <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${groupAting.toFixed(2).replace('.', ',')}%</td>
+      <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${groupPctRec.toFixed(2).replace('.', ',')}%</td>
     </tr>`;
     html += catRows.join('');
   }

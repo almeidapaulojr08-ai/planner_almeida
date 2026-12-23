@@ -114,10 +114,12 @@ async function main() {
     return t.isNegative ? -base : base;
   };
   const isPgtoFatura = t => (t.desc && t.desc.startsWith('Pagamento Fatura')) || (t.category === 'Taxas' && t.subcategory === 'Pgto Fatura');
+  // Mesma regra de isExcludedFromChart() em js/06-dashboard.js (mudou lá, muda aqui)
   const isExcl = t => {
     if (isPgtoFatura(t)) return true;
+    if (t.category === 'Taxas' && t.subcategory === 'Parcelamento Fatura') return true;   // as compras já contaram quando feitas
     const sub = (t.subcategory || '').toLowerCase(), cat = (t.category || '').toLowerCase();
-    if (['investimento','investimentos','emprestimo','empréstimo','emprestimos','empréstimos','ajuste saldo','conciliacao','conciliação'].includes(sub)) return true;
+    if (['investimento','investimentos','emprestimo','empréstimo','emprestimos','empréstimos','ajuste saldo','conciliacao','conciliação'].includes(sub) || sub.startsWith('ajuste saldo/')) return true;
     if (cat === 'taxas' && sub === 'banco') return true;
     if (cat === 'théo' && sub === 'poupança') return true;
     return false;

@@ -38,7 +38,7 @@ function renderHistPagamentos(d) {
 
   return `<div style="margin-bottom:14px;border:1px solid var(--surface-2);border-radius:10px;overflow:hidden;">
     <div onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'block':'none';this.querySelector('span:last-child').textContent=this.nextElementSibling.style.display==='none'?'▾':'▴'" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);cursor:pointer;">
-      <span style="font-size:12px;font-weight:700;color:var(--text-2);">Histórico de Pagamentos (${todos.length})</span>
+      <span style="font-size:12px;font-weight:700;color:var(--text-2);">Histórico de pagamentos (${todos.length})</span>
       <div style="display:flex;align-items:center;gap:10px;">
         <span style="font-size:12px;font-weight:700;color:#059669;">Total: ${brl(totalPago)}</span>
         <span style="font-size:12px;color:var(--muted);">▾</span>
@@ -77,7 +77,7 @@ function renderDividas() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total em Dívidas</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total em dívidas</p>
       <p style="font-size:22px;font-weight:800;color:var(--text);">${brl(totalDividas)}</p>
     </div>
     <div class="card" style="padding:20px;">
@@ -86,7 +86,7 @@ function renderDividas() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ca8a04" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Restante a Pagar</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Restante a pagar</p>
       <p style="font-size:22px;font-weight:800;color:#ca8a04;">${brl(totalRestante)}</p>
     </div>
     <div class="card" style="padding:20px;">
@@ -95,7 +95,7 @@ function renderDividas() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Dívidas Vencidas</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Dívidas vencidas</p>
       <p style="font-size:22px;font-weight:800;color:#e11d48;">${vencidas}</p>
     </div>
     <div class="card" style="padding:20px;">
@@ -104,7 +104,7 @@ function renderDividas() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Pagamentos Mensais</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Pagamentos mensais</p>
       <p style="font-size:22px;font-weight:800;color:#059669;">${brl(pgtoMensal)}</p>
     </div>
   `;
@@ -152,12 +152,12 @@ function renderDividas() {
       </div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;">
         <div>
-          <p style="font-size:11px;color:var(--muted);">Total c/ Juros</p>
+          <p style="font-size:11px;color:var(--muted);">Total com juros</p>
           <p style="font-size:14px;font-weight:700;color:var(--text);">${brl(calcTotalComJuros(d))}</p>
           ${hasSistema ? `<p style="font-size:10px;color:var(--muted);margin-top:2px;">Principal: ${brl(d.principal||d.totalAmount)}</p>` : ''}
         </div>
         <div>
-          <p style="font-size:11px;color:var(--muted);">Saldo Devedor</p>
+          <p style="font-size:11px;color:var(--muted);">Saldo devedor</p>
           <p style="font-size:14px;font-weight:700;color:#e11d48;">${brl(restante)}</p>
           ${hasSistema ? `<p style="font-size:10px;color:var(--muted);margin-top:2px;">Juros: ${brl(calcTotalJuros(d))}</p>` : ''}
         </div>
@@ -183,7 +183,7 @@ function renderDividas() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${d.status !== 'paga' ? `<button onclick="abrirEscolhaPgto('${d.id}')" style="padding:8px 16px;background:#059669;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Pagar</button>` : ''}
         <button onclick="abrirTabelaAmort('${d.id}')" style="padding:8px 16px;background:var(--tint-blue);color:#2563eb;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Tabela</button>
-        ${d.status !== 'paga' ? `<button onclick="abrirSimulAmort('${d.id}')" style="padding:8px 16px;background:var(--tint-amber);color:var(--on-amber);border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Simular Amortização</button>` : ''}
+        ${d.status !== 'paga' ? `<button onclick="abrirSimulAmort('${d.id}')" style="padding:8px 16px;background:var(--tint-amber);color:var(--on-amber);border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Simular amortização</button>` : ''}
         <button onclick="editarDivida('${d.id}')" style="padding:8px 16px;background:var(--tint-indigo);color:#4f46e5;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Editar</button>
         <button onclick="deletarDivida('${d.id}')" style="padding:8px 16px;background:var(--tint-rose);color:#e11d48;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Excluir</button>
       </div>
@@ -195,7 +195,7 @@ function abrirNovaDividaModal(editId) {
   const modal = document.getElementById('divida-modal');
   modal.style.display = 'block';
   document.getElementById('div-edit-id').value = editId || '';
-  document.getElementById('divida-modal-title').textContent = editId ? 'Editar Dívida' : 'Nova Dívida';
+  document.getElementById('divida-modal-title').textContent = editId ? 'Editar dívida' : 'Nova dívida';
 
   // Populate bank select
   const bankSel = document.getElementById('div-banco');
@@ -707,7 +707,7 @@ function abrirTabelaAmort(id) {
       <p style="font-size:16px;font-weight:800;color:var(--text);">${brl(principal)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Total Juros</p>
+      <p style="font-size:11px;color:var(--muted);">Total de juros</p>
       <p style="font-size:16px;font-weight:800;color:#e11d48;">${brl(totalJuros)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
@@ -715,7 +715,7 @@ function abrirTabelaAmort(id) {
       <p style="font-size:16px;font-weight:800;color:#ca8a04;">${brl(iofTotal)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Total a Pagar</p>
+      <p style="font-size:11px;color:var(--muted);">Total a pagar</p>
       <p style="font-size:16px;font-weight:800;color:#4f46e5;">${brl(totalPago + iofTotal)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
@@ -723,7 +723,7 @@ function abrirTabelaAmort(id) {
       <p style="font-size:16px;font-weight:800;color:var(--text-2);">${sistema.toUpperCase()}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Taxa Mensal</p>
+      <p style="font-size:11px;color:var(--muted);">Taxa mensal</p>
       <p style="font-size:16px;font-weight:800;color:var(--text-2);">${taxaMensal}%</p>
     </div>
   `;
@@ -794,7 +794,7 @@ function abrirSimulAmort(id) {
         <p style="font-size:15px;font-weight:700;color:var(--text);">${escapeHtml(d.desc)}</p>
       </div>
       <div style="text-align:right;">
-        <p style="font-size:12px;color:var(--muted);">Saldo Devedor Atual</p>
+        <p style="font-size:12px;color:var(--muted);">Saldo devedor atual</p>
         <p style="font-size:18px;font-weight:800;color:#e11d48;">${brl(saldoAtual)}</p>
       </div>
     </div>

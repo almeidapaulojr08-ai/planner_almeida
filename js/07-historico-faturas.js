@@ -36,7 +36,7 @@ function initHistFiltros() {
   // Titular filter (preserve current selection)
   const titSel = document.getElementById('fil-titular');
   const prevTit = titSel.value;
-  titSel.innerHTML = `<option value="">Todos Titulares</option>
+  titSel.innerHTML = `<option value="">Todos os titulares</option>
     <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
     <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
   if (prevTit) titSel.value = prevTit;
@@ -53,7 +53,7 @@ function refreshHistContaFilter() {
   const contaSel = document.getElementById('fil-conta');
   const prevConta = contaSel.value;
   const filtered = titular ? S.accounts.filter(a => a.owner === titular) : S.accounts;
-  contaSel.innerHTML = '<option value="">Todas Contas</option>' +
+  contaSel.innerHTML = '<option value="">Todas as contas</option>' +
     filtered.map(a => {
       const b = bankOf(a.bank);
       const icon = a.accountType === 'cartao' ? 'Cartão' : 'Conta';
@@ -67,7 +67,7 @@ function refreshHistSubcatFilter() {
   const subSel = document.getElementById('fil-subcategoria');
   const prevSub = subSel.value;
   if (!catFil) {
-    subSel.innerHTML = '<option value="">Todas Subcategorias</option>';
+    subSel.innerHTML = '<option value="">Todas as subcategorias</option>';
     subSel.disabled = true;
     subSel.style.opacity = '0.5';
     return;
@@ -79,7 +79,7 @@ function refreshHistSubcatFilter() {
     if (t.category === catFil) allSubs.add(t.subcategory || 'Geral');
   });
   const sortedSubs = [...allSubs].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  subSel.innerHTML = '<option value="">Todas Subcategorias</option>' +
+  subSel.innerHTML = '<option value="">Todas as subcategorias</option>' +
     sortedSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
   if (prevSub && allSubs.has(prevSub)) subSel.value = prevSub;
 }
@@ -96,7 +96,7 @@ function refreshHistCatFilter() {
     else allCats.add(t.category);
   });
   const sortedCats = [...allCats].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  catSel.innerHTML = '<option value="">Todas Categorias</option>' +
+  catSel.innerHTML = '<option value="">Todas as categorias</option>' +
     sortedCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   if (prevCat && allCats.has(prevCat)) catSel.value = prevCat;
   else catSel.value = '';
@@ -310,7 +310,7 @@ function toggleSelectAll() {
 function bulkDelete() {
   if (!selectedTxIds.size) return;
   const parcelasSel = S.transactions.filter(t => selectedTxIds.has(t.id) && ((t.parcelaTotal && t.parcelaTotal > 1) || (t.parcela && /\d+\/\d+/.test(t.parcela)) || (t.desc && /\(\d+\/\d+\)/.test(t.desc)))).length;
-  const avisoParc = parcelasSel > 0 ? `\n\n⚠️ Inclui ${parcelasSel} parcela(s) de parcelamentos.` : '';
+  const avisoParc = parcelasSel > 0 ? `\n\nAtenção: inclui ${parcelasSel} parcela(s) de parcelamentos.` : '';
   // Transferência são dois lançamentos: apagar só um lado criaria ou sumiria com dinheiro no saldo
   const tfs = new Set(S.transactions.filter(t => selectedTxIds.has(t.id) && t.isTransfer && t.transferId).map(t => t.transferId));
   const ids = new Set(selectedTxIds);
@@ -356,7 +356,7 @@ function abrirFaturaModal() {
 
   // Titular filter
   const titSel = document.getElementById('fat-titular');
-  titSel.innerHTML = `<option value="">Todos Titulares</option>
+  titSel.innerHTML = `<option value="">Todos os titulares</option>
     <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
     <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
 
@@ -491,7 +491,7 @@ function renderFaturaDetail() {
       pagarBtn.disabled = false;
       pagarBtn.style.background = '#059669';
       pagarBtn.style.cursor = 'pointer';
-      pagarBtn.textContent = 'Pagar Fatura';
+      pagarBtn.textContent = 'Pagar fatura';
     }
   }
 
@@ -764,7 +764,7 @@ function parseCSV(text) {
     document.getElementById('imp-preview-list').innerHTML = pendingImportTxs.slice(0, 10).map(t =>
       `<div style="display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--bg);font-size:12px;">
         <span style="color:var(--text-2);">${fmtDate(t.date)} — ${escapeHtml(t.desc)}</span>
-        <span style="font-weight:700;color:#e11d48;">R$ ${t.amount.toFixed(2)}</span>
+        <span style="font-weight:700;color:#e11d48;">R$ ${t.amount.toFixed(2).replace('.', ',')}</span>
       </div>`
     ).join('') + (pendingImportTxs.length > 10 ? `<p style="padding:8px 12px;font-size:11px;color:var(--muted);">+ ${pendingImportTxs.length - 10} mais...</p>` : '');
     document.getElementById('imp-btn-confirm').disabled = false;

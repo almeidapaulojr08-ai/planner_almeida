@@ -109,7 +109,7 @@ body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans
 .hide-values .hv { filter: blur(8px); user-select: none; pointer-events: none; }
 .hide-values .hv-auto { filter: blur(7px); user-select: none; }
 .hide-values .hv .hv, .hide-values .hv .hv-auto, .hide-values .hv-auto .hv-auto { filter: none; }
-.hide-values #app-main :is(input[type="number"], input[inputmode="decimal"], #dash-confirmar input, #dash-projecao input):not(:focus) { color: transparent; text-shadow: 0 0 9px var(--text-2); }
+.hide-values #app-main :is(input[type="number"], input[inputmode="decimal"], #dash-confirmar input, #dash-projecao input):not(:focus) { color: transparent !important; text-shadow: 0 0 9px var(--text-2); }
 
 /* ─── Shell ─── */
 #app-sidebar { width: var(--sb-w); min-width: var(--sb-w); height: 100vh; display: flex; flex-direction: column; background: var(--sb-bg);
@@ -350,8 +350,12 @@ textarea.finput { height: auto; padding: 10px 12px; }
   @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
-#toast { position: fixed; bottom: 24px; right: 24px; background: #0c1a36; color: #fff; border: 1px solid rgba(255,255,255,0.12);
+#toast { align-items: flex-start; gap: 10px; max-width: min(460px, calc(100vw - 24px)); line-height: 1.45; position: fixed; bottom: 24px; right: 24px; background: #0c1a36; color: #fff; border: 1px solid rgba(255,255,255,0.12);
   padding: 11px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 500; z-index: 9999; box-shadow: var(--shadow-pop); transition: opacity 0.3s; }
+
+#toast .toast-ico { flex-shrink: 0; margin-top: 2px; color: #a5b4fc; }
+#toast .is-check-circle { color: #34d399; }
+#toast .is-alert { color: #fbbf24; }
 
 /* Autocomplete da descrição (lançamento rápido) */
 .suggest-box { position: absolute; left: 0; width: calc(200% + 16px); min-width: 320px; top: 100%; margin-top: 4px; z-index: 50; background: var(--surface); border: 1px solid var(--border);
@@ -391,22 +395,23 @@ textarea.finput { height: auto; padding: 10px 12px; }
 #salem-bot { width: 52px; height: 52px; position: absolute; right: 12px; top: 38px; pointer-events: none; z-index: 1; }
 
 #dash-executivo { margin-bottom: 16px; }
-.exec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(460px, 0.82fr); padding: 0; }
+.exec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); padding: 0; }
 .exec > div { padding: 18px 20px; }
-.exec-saude { border-left: 1px solid var(--border); display: flex; gap: 24px; align-items: center; }
+.exec-saude { border-left: 1px solid var(--border); display: flex; gap: 20px; align-items: center; }
 .exec-titulo { font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
 .exec-texto { font-size: 15.5px; line-height: 1.6; color: var(--text-2); max-width: 66ch; text-wrap: pretty; }
 .exec-texto b { font-weight: 600; color: var(--text); }
 .exec-texto .hv { display: inline-block; }
-.medidor { width: 148px; flex-shrink: 0; text-align: center; }
-.medidor svg { width: 148px; height: 84px; display: block; }
+.medidor { width: 132px; flex-shrink: 0; text-align: center; }
+.medidor svg { width: 132px; height: 75px; display: block; }
 .medidor path { fill: none; stroke-width: 11; stroke-linecap: round; }
 .medidor .trilho { stroke: var(--surface-2); }
 .medidor .valor { stroke: var(--cor); }
-.medidor-num { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-top: -36px; }
+.medidor-num { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; margin-top: -33px; }
 .medidor-num small { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .medidor-nivel { font-size: 12.5px; font-weight: 600; color: var(--cor-texto); margin-top: 6px; }
-.fatores { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.fatores { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 11px 18px; }
+.fatores .exec-titulo { grid-column: 1 / -1; }
 .fator > div { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--text-2); }
 .fator > div span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fator > div span:last-child { color: var(--muted); white-space: nowrap; }

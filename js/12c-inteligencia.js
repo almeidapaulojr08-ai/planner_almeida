@@ -110,7 +110,7 @@ function _intRitmo(b, ym) {
   const ant = [1, 2, 3].map(i => (b.meses.get(ymShift(ym, -i)) || {}).gastoNormal || 0).filter(g => g > 0);
   const media = ant.length ? ant.reduce((s, g) => s + g, 0) / ant.length : 0;
   const proj = ym === b.ymHoje ? Math.max(m.gastoAteHoje / b.dia * b.diasMes, m.gastoNormal) : m.gastoNormal;
-  return { gasto: m.gasto, media, proj, dif: media > 0 ? (proj - media) / media : null };
+  return { gasto: m.gasto, media, proj, n: ant.length, dif: media > 0 ? (proj - media) / media : null };
 }
 
 // Orçamento do mês: planejado x realizado, igual à tela Orçamento.
@@ -402,12 +402,12 @@ function resumoExecutivo(ym) {
     if (!tot.rec && !tot.gasto) return b.txs.length ? `${quando} ainda não há lançamentos.` : padrao;
 
     const eventual = tot.rec - tot.recNormal;
-    let f1 = `${quando} entraram ${din(tot.rec)}${eventual > 0.01 ? ` (${din(eventual)} de entradas eventuais)` : ''} e os gastos somam ${din(tot.gasto)}`;
+    let f1 = `${quando} entraram ${din(tot.rec)}${eventual > 0.01 ? ` (${din(eventual)} de entradas eventuais)` : ''} e os gastos (débito e cartão) somam ${din(tot.gasto)}`;
     const atual = ref === b.ymHoje;
     if (!anual && ref <= b.ymHoje) {
       const r = _intRitmo(b, ref);
       if (atual && b.dia < 7) f1 += ' até agora';                // cedo demais pra comparar ritmo
-      else if (r.dif !== null) f1 += Math.abs(r.dif) < 0.03 ? ', em linha com a média dos 3 meses anteriores' : `, ${atual ? 'em ritmo ' : ''}${_intPct(Math.abs(r.dif))} ${r.dif > 0 ? 'acima' : 'abaixo'} da média dos 3 meses anteriores`;
+      else if (r.dif !== null && r.n === 3) f1 += Math.abs(r.dif) < 0.03 ? ', em linha com a média dos 3 meses anteriores' : `, ${atual ? 'em ritmo ' : ''}${_intPct(Math.abs(r.dif))} ${r.dif > 0 ? 'acima' : 'abaixo'} da média dos 3 meses anteriores`;
     }
     const frases = [f1 + '.'];
     const top = Object.entries(tot.cats).sort((x, y) => y[1] - x[1])[0];

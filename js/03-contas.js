@@ -37,7 +37,7 @@ function renderContaCard(a) {
   if (!isCartao) {
     const tipoLabel = a.tipoConta === 'poupanca' ? 'Poupança' : 'Conta Corrente';
     sub += ` &nbsp;·&nbsp; ${tipoLabel}`;
-    if (isUSD && S.settings.usdRate) sub += ` &nbsp;·&nbsp; Cotação: R$ ${S.settings.usdRate.toFixed(2)}`;
+    if (isUSD && S.settings.usdRate) sub += ` &nbsp;·&nbsp; Cotação: R$ ${S.settings.usdRate.toFixed(2).replace('.', ',')}`;
   } else {
     if (a.limite) sub += ` &nbsp;·&nbsp; Limite: R$ ${Number(a.limite).toLocaleString('pt-BR')}`;
     if (a.fecha)  sub += ` &nbsp;·&nbsp; Fecha dia ${escapeHtml(a.fecha)} &nbsp;·&nbsp; Vence dia ${escapeHtml(a.vence)}`;
@@ -86,7 +86,7 @@ function refreshBancoSelect(selectedBank) {
   const banks = getAllBanks();
   sel.innerHTML = Object.entries(banks).map(([key, b]) =>
     `<option value="${key}">${escapeHtml(b.name)}${b.currency === 'USD' ? ' (USD)' : ''}</option>`
-  ).join('') + '<option value="__novo__">+ Novo Banco...</option>';
+  ).join('') + '<option value="__novo__">+ Novo banco...</option>';
   if (selectedBank && banks[selectedBank]) sel.value = selectedBank;
   onCmBancoChange();
 }

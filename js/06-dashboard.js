@@ -602,7 +602,7 @@ function renderDashConta(ym, ymPrev) {
   // Percentage change (compara saldo acumulado atual vs anterior)
   if (saldoAcumPrev !== 0) {
     const pct = ((saldoAcumulado - saldoAcumPrev) / Math.abs(saldoAcumPrev)) * 100;
-    document.getElementById('c-saldo-pct').textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+    document.getElementById('c-saldo-pct').textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1).replace('.', ',')}%`;
     document.getElementById('c-saldo-pct').style.background = pct >= 0 ? 'var(--tint-green)' : 'var(--tint-rose)';
     document.getElementById('c-saldo-pct').style.color = pct >= 0 ? 'var(--on-green)' : 'var(--on-rose)';
   } else {
@@ -620,7 +620,7 @@ function renderDashConta(ym, ymPrev) {
   document.getElementById('c-receitas-n').textContent = `${recN} lançamentos`;
   if (pRec !== 0) {
     const pctR = ((rec - pRec) / Math.abs(pRec)) * 100;
-    document.getElementById('c-receitas-pct').textContent = `${pctR >= 0 ? '+' : ''}${pctR.toFixed(1)}%`;
+    document.getElementById('c-receitas-pct').textContent = `${pctR >= 0 ? '+' : ''}${pctR.toFixed(1).replace('.', ',')}%`;
     document.getElementById('c-receitas-pct').style.background = pctR >= 0 ? 'var(--tint-green)' : 'var(--tint-rose)';
     document.getElementById('c-receitas-pct').style.color = pctR >= 0 ? 'var(--on-green)' : 'var(--on-rose)';
   } else {
@@ -640,7 +640,7 @@ function renderDashConta(ym, ymPrev) {
   document.getElementById('c-despesas-n').textContent = despSub;
   if (pDesp !== 0) {
     const pctD = ((desp - pDesp) / Math.abs(pDesp)) * 100;
-    document.getElementById('c-despesas-pct').textContent = `${pctD >= 0 ? '+' : ''}${pctD.toFixed(1)}%`;
+    document.getElementById('c-despesas-pct').textContent = `${pctD >= 0 ? '+' : ''}${pctD.toFixed(1).replace('.', ',')}%`;
     document.getElementById('c-despesas-pct').style.background = pctD >= 0 ? 'var(--tint-rose)' : 'var(--tint-green)';
     document.getElementById('c-despesas-pct').style.color = pctD >= 0 ? 'var(--on-rose)' : 'var(--on-green)';
   } else {
@@ -654,7 +654,7 @@ function renderDashConta(ym, ymPrev) {
     return i.titular === name;
   });
   const invTotal = allInvests.reduce((s,i) => s + (i.valorAtual || i.valorInvestido||0), 0);
-  const invRend = allInvests.reduce((s,i) => s + (i.rendimentos||[]).reduce((r,x) => r + (x.valor||0), 0), 0);
+  const invRend = allInvests.reduce((s,i) => s + calcTotalRendimentos(i), 0);   // mesmo número da tela Investimentos (aporte não é rendimento)
   document.getElementById('c-invest').textContent = brl(invTotal);
   document.getElementById('c-invest-n').textContent = `${allInvests.length} investimento${allInvests.length !== 1 ? 's' : ''} · Rend: ${brl(invRend)}`;
 
@@ -936,6 +936,9 @@ function renderInsights(ym) {
       let sub = `Projeção fim do mês: <b>${brl(proj)}</b>`;
       if (media3 > 0) { const dif = (projNormal - media3) / media3 * 100; sub += ` · ${dif >= 0 ? '+' : ''}${dif.toFixed(0)}% vs média`; }
       cards.push(insightCard('trend-up', 'Ritmo do mês', brl(gasto) + ' até agora', sub, (projNormal > media3 && media3 > 0) ? '#f43f5e' : '#059669'));
+    } else if (ym.length === 4) {
+      const ant = somaMes(my, String(ym - 1));
+      cards.push(insightCard('graficos', 'Gasto do ano', brl(gasto), ant > 0 ? `Em ${ym - 1}: ${brl(ant)}` : 'Débito e cartão, sem pagamento de fatura', '#4f46e5'));
     } else {
       cards.push(insightCard('graficos', 'Gasto do mês', brl(gasto), media3 > 0 ? `Média 3 meses (sem itens > R$ 10 mil): ${brl(media3)}` : 'Sem histórico p/ comparar', '#4f46e5'));
     }
@@ -991,7 +994,7 @@ function renderInsights(ym) {
       const m = /^(\d+)\/(\d+)$/.exec(t.parcela || '');
       return m && m[1] === m[2] && parseInt(m[2]) > 1;
     });
-    if (term.length) {
+    if (term.length && ym.length === 7) {
       const val = term.reduce((s, t) => s + amountBrl(t), 0);
       cards.push(insightCard('check-circle', 'Parcelas terminando', `${term.length} última${term.length !== 1 ? 's' : ''}`, `Alívio de <b>${brl(val)}</b>/mês a partir do próximo`, '#059669'));
     }
@@ -1016,7 +1019,7 @@ function renderInsights(ym) {
   // 6. Acerto do casal (despesas marcadas como "do casal", divididas 50/50)
   try {
     const ac = calcAcerto(ym);
-    if (ac.total > 0) {
+    if (ac.total > 0 && ym.length === 7) {   // o acerto é mensal: na visão do ano não há o que marcar
       const feito = (S.acertos || {})[ym];
       let valor, sub;
       if (feito) {
@@ -1075,7 +1078,7 @@ function renderConfirmar(ym) {
   const total = pend.reduce((s, t) => s + amountBrl(t), 0);
   el.style.display = 'block';
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-      <div><span style="font-size:14px;font-weight:700;color:var(--text);">Contas do mês para confirmar</span>
+      <div><span style="font-size:14px;font-weight:700;color:var(--text);">Contas do ${ym.length === 4 ? 'ano' : 'mês'} para confirmar</span>
         <span style="font-size:12px;color:var(--muted);margin-left:8px;">${pend.length} pendente${pend.length !== 1 ? 's' : ''} · ${brl(total)}</span></div>
       <button onclick="confirmarTodas('${ym}')" style="padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;">Confirmar todas</button>
     </div>
@@ -1206,8 +1209,9 @@ function desenharProjecao(el, ym, { saldo, rows, recM, recAuto, rendaManual, esp
 
 function renderRecent() {
   // Only show non-credit transactions in bank view, filtered by titular
+  const hoje = hojeLocal();
   const recent = txByTitular([...S.transactions])
-    .filter(t => !(t.type === 'despesa' && t.formaPgto === 'credito'))
+    .filter(t => !(t.type === 'despesa' && t.formaPgto === 'credito') && (t.date || '') <= hoje)   // recorrente já lançada pro futuro não é "recente"
     .sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,7);
   const el = document.getElementById('recent-list');
   if (!recent.length) {
@@ -1258,8 +1262,10 @@ function renderCreditView() {
   const faturaAtual = limiteUsado;
 
   document.getElementById('cc-limite-total').textContent = brl(limiteTotal);
-  document.getElementById('cc-limite-usado').textContent = brl(limiteUsado);
-  document.getElementById('cc-limite-disp').textContent  = brl(limiteDisp);
+  // No ano inteiro não existe "limite usado": a soma de 12 faturas não ocupa o limite do cartão
+  document.getElementById('cc-limite-usado').textContent = isAno ? '–' : brl(limiteUsado);
+  document.getElementById('cc-limite-disp').textContent  = isAno ? '–' : brl(limiteDisp);
+  document.getElementById('cc-fatura-rotulo').textContent = isAno ? 'Faturas do ano' : 'Fatura do mês';
   document.getElementById('cc-limite-disp').style.color  = limiteDisp >= 0 ? '#059669' : '#e11d48';
   document.getElementById('cc-fatura-atual').textContent = brl(faturaAtual);
 
@@ -1287,9 +1293,11 @@ function renderCreditView() {
   renderFaturasChart(cartoesFiltered);
 
   // Populate card filter for category breakdown
-  const catFilter = document.getElementById('cc-cat-card-filter');
+  const catFilter = document.getElementById('cc-cat-card-filter'), catSel = catFilter.value;
   catFilter.innerHTML = `<option value="">Todos os cartões</option>` +
     cartoesFiltered.map(c => `<option value="${c.id}">${escapeHtml(bankOf(c.bank).name)} Cartão</option>`).join('');
+
+  if (cartoesFiltered.some(c => c.id === catSel)) catFilter.value = catSel;   // redesenho não desfaz o filtro
 
   // Category breakdown
   renderCreditCatBreakdown();

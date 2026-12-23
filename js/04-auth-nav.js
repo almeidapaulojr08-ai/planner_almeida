@@ -48,13 +48,13 @@ function traduzErroAuth(e) {
   const m = {
     'auth/invalid-email': 'E-mail inválido',
     'auth/weak-password': 'Senha muito curta (mínimo 6 caracteres)',
-    'auth/email-already-in-use': 'Este e-mail já tem conta — use a senha correta',
+    'auth/email-already-in-use': 'Este e-mail já tem conta. Use a senha correta',
     'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos.',
     'auth/network-request-failed': 'Sem conexão. Verifique a internet.',
     'auth/operation-not-allowed': 'Login por e-mail/senha não está ativado no Firebase.',
     'auth/invalid-login-credentials': 'E-mail ou senha incorretos'
   };
-  return '❌ ' + (m[e.code] || e.message || 'Erro ao entrar');
+  return (m[e.code] || e.message || 'Erro ao entrar');
 }
 
 async function doLogin() {
@@ -67,7 +67,7 @@ async function doLogin() {
   if (!email.includes('@')) { showErr('Use seu e-mail completo (ex: nome@dominio.com)'); return; }
   if (!db) { showErr('Sem conexão com o servidor. Tente recarregar.'); return; }
 
-  showErr('⏳ Entrando...', '#f59e0b');
+  showErr('Entrando...', '#f59e0b');
   try {
     await firebase.auth().signInWithEmailAndPassword(email, pass);
     // onAuthStateChanged cuida de mostrar o app
@@ -75,10 +75,10 @@ async function doLogin() {
     // O Firebase devolve o MESMO erro para "senha errada" e "conta inexistente".
     // As duas contas do casal já existem: aqui nunca se cria conta.
     if (['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code)) {
-      showErr('❌ E-mail ou senha incorretos');
+      showErr('E-mail ou senha incorretos');
       document.getElementById('login-pass').value = '';
     } else if (e.code === 'auth/wrong-password') {
-      showErr('❌ Senha incorreta');
+      showErr('Senha incorreta');
       document.getElementById('login-pass').value = '';
     } else {
       showErr(traduzErroAuth(e));
@@ -93,7 +93,7 @@ async function esqueciSenha() {
   if (!email || !email.includes('@')) { showErr('Digite seu e-mail acima primeiro', '#f59e0b'); return; }
   try {
     await firebase.auth().sendPasswordResetEmail(email);
-    showErr('📧 Link de redefinição enviado para ' + email, '#059669');
+    showErr('Link de redefinição enviado para ' + email, '#059669');
   } catch (e) { showErr(traduzErroAuth(e), '#e11d48'); }
 }
 
@@ -205,10 +205,16 @@ function setTodayDate() {
   document.getElementById('f-data').value = hojeLocal();
 }
 
+// O emoji do começo da mensagem vira o ícone do sistema (✅ → certo, ❌ → erro...).
+const TOAST_ICONES = { '✅': 'check-circle', '❌': 'alert', '⛔': 'alert', '⚠️': 'alert', '🗑️': 'trash', '📥': 'download', '📤': 'upload', '✨': 'sparkles', '🔄': 'refresh', '💌': 'mensagens' };
 function toast(msg, dur=3000) {
   const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.display = 'block';
+  let texto = String(msg), ic = 'info';
+  for (const e in TOAST_ICONES) if (texto.startsWith(e) || texto.endsWith(e)) { ic = TOAST_ICONES[e]; texto = texto.replace(e, '').trim(); break; }
+  t.innerHTML = `<svg class="ico-sm toast-ico is-${ic}" aria-hidden="true"><use href="#i-${ic}"/></svg><span></span>`;
+  t.lastElementChild.textContent = texto;
+  if (/\d,\d{2}/.test(texto)) t.lastElementChild.className = 'hv-auto';   // respeita "ocultar valores"
+  t.style.display = 'flex';
   t.style.opacity = '1';
   clearTimeout(t._to);
   t._to = setTimeout(() => { t.style.opacity = '0'; setTimeout(()=>t.style.display='none', 300); }, dur);

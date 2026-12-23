@@ -158,7 +158,8 @@ function abrirAlerta(i) {
 // ─── RESUMO EXECUTIVO + SAÚDE FINANCEIRA ──────────────────────────────────────
 function renderExecutivo() {
   const el = document.getElementById('dash-executivo');
-  const ym = `${dashYear}-${String(dashMonth + 1).padStart(2, '0')}`;
+  const anual = dashPeriodMode === 'ano';
+  const ym = anual ? String(dashYear) : `${dashYear}-${String(dashMonth + 1).padStart(2, '0')}`;
   const texto = typeof resumoExecutivo === 'function' ? resumoExecutivo(ym) : '';
   const saude = typeof calcSaudeFinanceira === 'function' ? calcSaudeFinanceira(ym) : null;
   if (!texto && !saude) { el.style.display = 'none'; el.innerHTML = ''; return; }
@@ -180,7 +181,7 @@ function renderExecutivo() {
       }).join('')}</div>
     </div>`;
   }
-  el.innerHTML = `<div class="card exec"><div><h2 class="exec-titulo">Resumo executivo de ${MESES_FULL[dashMonth].toLowerCase()} de ${dashYear}</h2><div class="exec-texto">${texto || 'Sem lançamentos suficientes para resumir este mês.'}</div></div>${medidor}</div>`;
+  el.innerHTML = `<div class="card exec"><div><h2 class="exec-titulo">Resumo executivo de ${anual ? dashYear : `${MESES_FULL[dashMonth].toLowerCase()} de ${dashYear}`}</h2><div class="exec-texto">${texto || 'Sem lançamentos suficientes para resumir este período.'}</div></div>${medidor}</div>`;
   el.style.display = '';
 }
 
@@ -205,7 +206,7 @@ function marcarValores(raiz) {
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const p = n.parentElement;
-    if (p && p.tagName !== 'OPTION' && /\d,\d{2}(?!\d|%)/.test(n.nodeValue)) p.classList.add('hv-auto');
+    if (p && p.tagName !== 'OPTION' && /\d,\d{2}(?!\d|%)|R\$\s?[\d.]*\d\.\d{3}|US\$\s?\d/.test(n.nodeValue)) p.classList.add('hv-auto');
   }
 }
 const _toggleHideValuesBase = window.toggleHideValues;

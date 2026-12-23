@@ -336,7 +336,7 @@ function saveTransacao(e) {
     document.getElementById('f-valor').value = '';
     document.getElementById('f-descricao').value = '';
     document.getElementById('f-notas').value = '';
-    toast(`✅ Transferência de ${isUSD ? 'US$ ' + amountRaw.toFixed(2) : brl(amountRaw)} registrada! ${origemNome} → ${destNome}`);
+    toast(`✅ Transferência de ${isUSD ? 'US$ ' + amountRaw.toFixed(2).replace('.', ',') : brl(amountRaw)} registrada! ${origemNome} → ${destNome}`);
     return;
   }
 
@@ -464,7 +464,7 @@ function del(id) {
     const ehParcela = !!(t && ((t.parcelaTotal && t.parcelaTotal > 1) || xn));
     if (ehParcela) {
       const desc = (t.desc || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || 'transação';
-      aviso.innerHTML = `⚠️ Esta é a parcela <strong>${escapeHtml(xn || '?')}</strong> de um parcelamento: «${escapeHtml(desc)}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
+      aviso.innerHTML = `Esta é a parcela <strong>${escapeHtml(xn || '?')}</strong> de um parcelamento: «${escapeHtml(desc)}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
       aviso.style.display = 'block';
     } else {
       aviso.style.display = 'none';

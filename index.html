@@ -296,9 +296,9 @@
           <h2 class="card-title">Balanço mensal</h2>
           <div class="card-acoes">
             <div class="seg seg-sm">
-              <button onclick="setBarType('area')" id="bar-type-area" class="tf-btn tf-active">Área</button>
+              <button onclick="setBarType('area')" id="bar-type-area" class="tf-btn">Área</button>
               <button onclick="setBarType('line')" id="bar-type-line" class="tf-btn">Linha</button>
-              <button onclick="setBarType('bar')" id="bar-type-bar" class="tf-btn">Barra</button>
+              <button onclick="setBarType('bar')" id="bar-type-bar" class="tf-btn tf-active">Barra</button>
             </div>
             <select id="bar-period" class="finput finput-sm" onchange="renderBarDash()" aria-label="Período do gráfico">
               <option value="year">12 meses</option>
@@ -336,7 +336,7 @@
   <div id="dash-view-credito" style="display:none;">
     <div class="kpi-grid">
       <div class="card kpi">
-        <div class="kpi-top"><span class="kpi-ico is-warn"><svg class="ico-sm"><use href="#i-file"/></svg></span><span class="kpi-label">Fatura atual</span></div>
+        <div class="kpi-top"><span class="kpi-ico is-warn"><svg class="ico-sm"><use href="#i-file"/></svg></span><span class="kpi-label" id="cc-fatura-rotulo">Fatura do mês</span></div>
         <p id="cc-fatura-atual" class="kpi-value hv">R$ 0,00</p>
       </div>
       <div class="card kpi">
@@ -546,10 +546,10 @@
         <option value="despesa">Despesas</option>
         <option value="transferencia">Transferências</option>
       </select>
-      <select class="finput finput-sm" id="fil-titular" onchange="onHistTitularChange()" aria-label="Titular"><option value="">Todos Titulares</option></select>
-      <select class="finput finput-sm" id="fil-conta" onchange="renderHistorico()" aria-label="Conta"><option value="">Todas Contas</option></select>
-      <select class="finput finput-sm" id="fil-categoria" onchange="onFilCategoriaChange();renderHistorico()" aria-label="Categoria"><option value="">Todas Categorias</option></select>
-      <select class="finput finput-sm" id="fil-subcategoria" onchange="renderHistorico()" aria-label="Subcategoria"><option value="">Todas Subcategorias</option></select>
+      <select class="finput finput-sm" id="fil-titular" onchange="onHistTitularChange()" aria-label="Titular"><option value="">Todos os titulares</option></select>
+      <select class="finput finput-sm" id="fil-conta" onchange="renderHistorico()" aria-label="Conta"><option value="">Todas as contas</option></select>
+      <select class="finput finput-sm" id="fil-categoria" onchange="onFilCategoriaChange();renderHistorico()" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+      <select class="finput finput-sm" id="fil-subcategoria" onchange="renderHistorico()" aria-label="Subcategoria"><option value="">Todas as subcategorias</option></select>
       <select class="finput finput-sm" id="fil-pagamento" onchange="renderHistorico()" aria-label="Forma de pagamento">
         <option value="">Débito e crédito</option>
         <option value="debito">Débito</option>
@@ -889,7 +889,7 @@
       <option value="cripto">Cripto</option>
       <option value="outro">Outro</option>
     </select>
-    <select class="finput finput-sm" id="inv-titular-filter" onchange="renderInvestimentos()" aria-label="Titular" style="width:160px;"><option value="">Todos Titulares</option></select>
+    <select class="finput finput-sm" id="inv-titular-filter" onchange="renderInvestimentos()" aria-label="Titular" style="width:160px;"><option value="">Todos os titulares</option></select>
   </div>
   <div id="invest-list" class="pilha"></div>
   <div id="invest-empty" class="empty-state" style="display:none;">
@@ -907,7 +907,7 @@
     <h2 class="card-title">Nova mensagem</h2>
     <textarea id="msg-texto" class="finput" rows="5" placeholder="Escreva sua mensagem de amor aqui…" aria-label="Mensagem" style="line-height:1.7;resize:vertical;"></textarea>
     <div style="margin-top:8px;position:relative;">
-      <button type="button" class="btn btn-ghost btn-sm" onclick="toggleEmojiPicker()"><span style="font-size:16px;">😊</span> Inserir emoji</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="toggleEmojiPicker()">Inserir emoji</button>
       <div id="emoji-picker" class="pop" style="display:none;position:absolute;left:0;top:38px;z-index:50;padding:12px;max-width:320px;"><div style="display:flex;flex-wrap:wrap;gap:4px;"></div></div>
     </div>
     <div class="opt-grid" style="margin-top:14px;">
@@ -942,7 +942,7 @@
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:560px;">
       <div class="modal-head">
         <div>
-          <h2 class="modal-title">Gerenciar Faturas dos Cartões</h2>
+          <h2 class="modal-title">Faturas dos cartões</h2>
           <p style="font-size:13px;color:var(--muted);margin-top:2px;">Visualize e pague as faturas do seu cartão de crédito</p>
         </div>
         <button onclick="fecharFaturaModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
@@ -952,7 +952,7 @@
       <div class="field">
         <label class="flabel" for="fat-titular">Titular</label>
         <select class="finput" id="fat-titular" onchange="filtrarCartoesFatura()">
-          <option value="">Todos Titulares</option>
+          <option value="">Todos os titulares</option>
         </select>
       </div>
 
@@ -991,14 +991,14 @@
       <!-- Pay fatura -->
       <div style="border-top:1px solid var(--surface-2);padding-top:16px;">
         <div class="field">
-          <span class="flabel">Tipo de Pagamento</span>
+          <span class="flabel">Tipo de pagamento</span>
           <div class="opt-grid">
             <button type="button" id="fat-tipo-integral" onclick="setFatPgtoTipo('integral')" class="opt-btn is-on">Integral</button>
             <button type="button" id="fat-tipo-parcial" onclick="setFatPgtoTipo('parcial')" class="opt-btn">Parcial</button>
           </div>
         </div>
         <div id="fat-valor-parcial-row" style="display:none;margin-bottom:12px;">
-          <label class="flabel" for="fat-valor-parcial">Valor Pago *</label>
+          <label class="flabel" for="fat-valor-parcial">Valor pago *</label>
           <input class="finput" type="number" step="0.01" id="fat-valor-parcial" placeholder="0,00" style="font-size:16px;font-weight:700;">
         </div>
         <div class="field">
@@ -1006,12 +1006,12 @@
           <select class="finput" id="fat-inst"></select>
         </div>
         <div class="field">
-          <label class="flabel" for="fat-data-pgto">Data de Pagamento *</label>
+          <label class="flabel" for="fat-data-pgto">Data de pagamento *</label>
           <input class="finput" type="date" id="fat-data-pgto">
         </div>
         <div class="modal-foot">
           <button onclick="fecharFaturaModal()" type="button" class="btn btn-ghost">Cancelar</button>
-          <button id="fat-pagar-btn" onclick="pagarFatura()" type="button" class="btn btn-success">Pagar Fatura</button>
+          <button id="fat-pagar-btn" onclick="pagarFatura()" type="button" class="btn btn-success">Pagar fatura</button>
         </div>
       </div>
     </div>
@@ -1023,7 +1023,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:480px;">
       <div class="modal-head">
-        <h2 class="modal-title">Importar Transações</h2>
+        <h2 class="modal-title">Importar transações</h2>
         <button onclick="fecharImportModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <p style="font-size:13px;color:var(--text-3);margin-bottom:16px;">Importe extratos do banco nos formatos TXT, CSV ou Excel (.xlsx). O arquivo deve ter colunas de data, descrição e valor.</p>
@@ -1034,7 +1034,7 @@
       </div>
 
       <div class="field">
-        <label class="flabel" for="imp-conta">Conta / Cartão destino</label>
+        <label class="flabel" for="imp-conta">Conta ou cartão de destino</label>
         <select class="finput" id="imp-conta"></select>
       </div>
 
@@ -1092,7 +1092,7 @@
 <div id="edit-modal" style="display:none;">
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:520px;">
-      <h2 class="modal-title">Editar Transação</h2>
+      <h2 class="modal-title">Editar transação</h2>
 
       <!-- Tipo -->
       <div class="field">
@@ -1126,7 +1126,7 @@
 
       <!-- Forma de Pagamento (só despesa) -->
       <div id="ed-row-pagamento" style="display:none;margin-bottom:16px;">
-        <span class="flabel">Forma de Pagamento</span>
+        <span class="flabel">Forma de pagamento</span>
         <div class="opt-grid">
           <button type="button" id="ed-btn-debito"  onclick="setEditFormaPgto('debito')"  class="opt-btn">Débito</button>
           <button type="button" id="ed-btn-credito" onclick="setEditFormaPgto('credito')" class="opt-btn">Crédito</button>
@@ -1162,7 +1162,7 @@
 
       <!-- Custo Fixo/Variável (só despesa) -->
       <div id="ed-row-custo-tipo" style="display:none;margin-bottom:16px;">
-        <span class="flabel">Tipo de Custo</span>
+        <span class="flabel">Tipo de custo</span>
         <div class="opt-grid">
           <button type="button" id="ed-btn-custo-fixo" onclick="setEditCustoTipo('fixo')" class="opt-btn">Fixo</button>
           <button type="button" id="ed-btn-custo-variavel" onclick="setEditCustoTipo('variavel')" class="opt-btn">Variável</button>
@@ -1199,7 +1199,7 @@
 
       <div class="modal-foot">
         <button onclick="fecharEditModal()" type="button" class="btn btn-ghost">Cancelar</button>
-        <button onclick="salvarEdicao()" type="button" class="btn btn-primary">Salvar Alterações</button>
+        <button onclick="salvarEdicao()" type="button" class="btn btn-primary">Salvar alterações</button>
       </div>
     </div>
   </div>
@@ -1209,7 +1209,7 @@
 <div id="conta-modal" style="display:none;">
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:440px;">
-      <h2 id="conta-modal-title" class="modal-title">Nova Conta</h2>
+      <h2 id="conta-modal-title" class="modal-title">Nova conta</h2>
 
       <!-- Toggle Conta / Cartão -->
       <div class="opt-grid field">
@@ -1222,10 +1222,10 @@
         <select class="finput" id="cm-banco" onchange="onCmBancoChange()"></select>
       </div>
       <div id="cm-novo-banco-fields" style="display:none;margin-bottom:14px;padding:14px;background:var(--bg);border-radius:12px;border:1.5px dashed var(--border-2);">
-        <p style="font-weight:700;font-size:13px;color:var(--text-2);margin-bottom:10px;">Cadastrar Novo Banco</p>
+        <p style="font-weight:700;font-size:13px;color:var(--text-2);margin-bottom:10px;">Cadastrar novo banco</p>
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="cm-novo-banco-nome">Nome do Banco</label>
+            <label class="flabel" for="cm-novo-banco-nome">Nome do banco</label>
             <input class="finput" type="text" id="cm-novo-banco-nome" placeholder="Ex: Inter, C6, Itaú...">
           </div>
           <div>
@@ -1298,11 +1298,11 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:520px;">
       <div class="modal-head">
-        <h2 id="divida-modal-title" class="modal-title">Nova Dívida</h2>
+        <h2 id="divida-modal-title" class="modal-title">Nova dívida</h2>
         <button onclick="fecharDividaModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div class="field">
-        <label class="flabel" for="div-banco">Banco / Instituição *</label>
+        <label class="flabel" for="div-banco">Banco ou instituição *</label>
         <select class="finput" id="div-banco"></select>
       </div>
       <div class="field">
@@ -1312,7 +1312,7 @@
       <!-- Sistema de amortização -->
       <div class="opt-grid field">
         <div>
-          <label class="flabel" for="div-sistema">Sistema de Amortização</label>
+          <label class="flabel" for="div-sistema">Sistema de amortização</label>
           <select class="finput" id="div-sistema" onchange="togglePriceFields()">
             <option value="simples">Simples (sem juros)</option>
             <option value="price">Tabela PRICE</option>
@@ -1327,21 +1327,21 @@
       <!-- Valores principais -->
       <div class="opt-grid field">
         <div>
-          <label class="flabel" for="div-principal">Valor Emprestado (Principal) *</label>
+          <label class="flabel" for="div-principal">Valor emprestado (principal) *</label>
           <input class="finput" type="number" id="div-principal" step="0.01" min="0.01" placeholder="53641.00" oninput="calcParcelaDivida()">
         </div>
         <div>
-          <label class="flabel" for="div-total">Valor Total (com juros/IOF)</label>
+          <label class="flabel" for="div-total">Valor total (com juros e IOF)</label>
           <input class="finput" type="number" id="div-total" step="0.01" min="0.01" placeholder="75732.96">
         </div>
       </div>
       <div class="opt-grid field">
         <div>
-          <label class="flabel" for="div-parcelas">Número de Parcelas *</label>
+          <label class="flabel" for="div-parcelas">Número de parcelas *</label>
           <input class="finput" type="number" id="div-parcelas" min="1" max="600" placeholder="48" oninput="calcParcelaDivida()">
         </div>
         <div>
-          <label class="flabel" for="div-parcela-val">Valor da Parcela</label>
+          <label class="flabel" for="div-parcela-val">Valor da parcela</label>
           <input class="finput" type="number" id="div-parcela-val" step="0.01" placeholder="Auto (calculado)">
         </div>
       </div>
@@ -1349,21 +1349,21 @@
       <div id="div-price-fields" style="display:none;">
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="div-taxa-mensal">Taxa de Juros Mensal (%) *</label>
+            <label class="flabel" for="div-taxa-mensal">Taxa de juros mensal (%) *</label>
             <input class="finput" type="number" id="div-taxa-mensal" step="0.01" min="0" placeholder="1.49" oninput="calcParcelaDivida()">
           </div>
           <div>
-            <label class="flabel" for="div-taxa-inadimpl">Taxa Juros Inadimplência (%/mês)</label>
+            <label class="flabel" for="div-taxa-inadimpl">Juros por atraso (% ao mês)</label>
             <input class="finput" type="number" id="div-taxa-inadimpl" step="0.01" min="0" placeholder="2.49">
           </div>
         </div>
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="div-taxa-efetiva-anual">Taxa Efetiva Anual (%)</label>
+            <label class="flabel" for="div-taxa-efetiva-anual">Taxa efetiva anual (%)</label>
             <input class="finput" type="number" id="div-taxa-efetiva-anual" step="0.01" min="0" placeholder="19.42">
           </div>
           <div>
-            <label class="flabel" for="div-taxa-anual">Taxa Anual (CET) (%)</label>
+            <label class="flabel" for="div-taxa-anual">Taxa anual com custos (CET, %)</label>
             <input class="finput" type="number" id="div-taxa-anual" step="0.01" min="0" placeholder="17.88">
           </div>
         </div>
@@ -1385,7 +1385,7 @@
           <input class="finput" type="date" id="div-data-inicio">
         </div>
         <div>
-          <label class="flabel" for="div-vencimento">Dia de Vencimento *</label>
+          <label class="flabel" for="div-vencimento">Dia de vencimento *</label>
           <input class="finput" type="number" id="div-vencimento" min="1" max="31" placeholder="15">
         </div>
       </div>
@@ -1418,7 +1418,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:420px;">
       <div class="modal-head">
-        <h2 class="modal-title">Pagar Parcela</h2>
+        <h2 class="modal-title">Pagar parcela</h2>
         <button onclick="fecharPagarParcelaModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div class="quadro">
@@ -1462,11 +1462,11 @@
       <input type="hidden" id="escolha-pgto-divida-id" value="">
       <div style="display:flex;flex-direction:column;gap:12px;">
         <button onclick="escolherPagamentoNormal()" style="padding:16px;background:var(--tint-green);border:2px solid #059669;border-radius:12px;cursor:pointer;text-align:left;">
-          <p style="font-weight:700;font-size:15px;color:#059669;margin-bottom:4px;">Pagar Parcela Normal</p>
+          <p style="font-weight:700;font-size:15px;color:#059669;margin-bottom:4px;">Pagar parcela normal</p>
           <p style="font-size:12px;color:var(--text-3);">Pagamento mensal regular da dívida</p>
         </button>
         <button onclick="escolherPagamentoAmortizacao()" style="padding:16px;background:var(--tint-indigo);border:2px solid #4f46e5;border-radius:12px;cursor:pointer;text-align:left;">
-          <p style="font-weight:700;font-size:15px;color:#4f46e5;margin-bottom:4px;">Pagar Amortização</p>
+          <p style="font-weight:700;font-size:15px;color:#4f46e5;margin-bottom:4px;">Pagar amortização</p>
           <p style="font-size:12px;color:var(--text-3);">Pagamento extra para reduzir o saldo devedor</p>
         </button>
       </div>
@@ -1483,7 +1483,7 @@
         <button onclick="fecharPagarAmortModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div class="quadro">
-        <p style="font-size:12px;color:var(--muted);">Saldo Devedor Atual</p>
+        <p style="font-size:12px;color:var(--muted);">Saldo devedor atual</p>
         <p id="pa-saldo-info" class="quadro-valor hv"></p>
       </div>
       <div class="field">
@@ -1505,8 +1505,8 @@
       <div class="field">
         <span class="flabel">Modalidade</span>
         <div style="display:flex;gap:10px;margin-top:6px;">
-          <button id="pa-modo-prazo" onclick="setPaAmortModo('prazo')" class="type-btn" type="button" style="flex:1;">Reduzir Prazo</button>
-          <button id="pa-modo-parcela" onclick="setPaAmortModo('parcela')" class="type-btn" type="button" style="flex:1;">Reduzir Parcela</button>
+          <button id="pa-modo-prazo" onclick="setPaAmortModo('prazo')" class="type-btn" type="button" style="flex:1;">Reduzir prazo</button>
+          <button id="pa-modo-parcela" onclick="setPaAmortModo('parcela')" class="type-btn" type="button" style="flex:1;">Reduzir parcela</button>
         </div>
       </div>
       <input type="hidden" id="pa-divida-id" value="">
@@ -1524,7 +1524,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:900px;">
       <div class="modal-head">
-        <h2 id="amort-modal-title" class="modal-title">Tabela de Amortização</h2>
+        <h2 id="amort-modal-title" class="modal-title">Tabela de amortização</h2>
         <button onclick="fecharAmortModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <!-- Resumo do empréstimo -->
@@ -1539,7 +1539,7 @@
               <th style="text-align:right;">Parcela</th>
               <th style="text-align:right;">Juros</th>
               <th style="text-align:right;">Amortização</th>
-              <th style="text-align:right;">Saldo Devedor</th>
+              <th style="text-align:right;">Saldo devedor</th>
               <th style="text-align:center;">Status</th>
             </tr>
           </thead>
@@ -1556,25 +1556,25 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:700px;">
       <div class="modal-head">
-        <h2 class="modal-title">Simulador de Amortização Extraordinária</h2>
+        <h2 class="modal-title">Simulador de amortização extra</h2>
         <button onclick="fecharSimulModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div id="simul-divida-info" class="quadro"></div>
       <div class="opt-grid field">
         <div>
-          <label class="flabel" for="simul-valor">Valor da Amortização Extra (R$) *</label>
+          <label class="flabel" for="simul-valor">Valor da amortização extra (R$) *</label>
           <input class="finput" type="number" id="simul-valor" step="0.01" min="0.01" placeholder="30000.00" oninput="calcSimulacao()">
         </div>
         <div>
-          <label class="flabel" for="simul-data">Data da Amortização</label>
+          <label class="flabel" for="simul-data">Data da amortização</label>
           <input class="finput" type="date" id="simul-data" onchange="calcSimulacao()">
         </div>
       </div>
       <div class="field">
         <span class="flabel">Modalidade</span>
         <div style="display:flex;gap:10px;margin-top:6px;">
-          <button id="simul-modo-prazo" onclick="setSimulModo('prazo')" class="type-btn" type="button" style="flex:1;">Reduzir Prazo</button>
-          <button id="simul-modo-parcela" onclick="setSimulModo('parcela')" class="type-btn" type="button" style="flex:1;">Reduzir Parcela</button>
+          <button id="simul-modo-prazo" onclick="setSimulModo('prazo')" class="type-btn" type="button" style="flex:1;">Reduzir prazo</button>
+          <button id="simul-modo-parcela" onclick="setSimulModo('parcela')" class="type-btn" type="button" style="flex:1;">Reduzir parcela</button>
         </div>
       </div>
       <!-- Resultado -->
@@ -1622,7 +1622,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:520px;">
       <div class="modal-head">
-        <h2 id="invest-modal-title" class="modal-title">Novo Investimento</h2>
+        <h2 id="invest-modal-title" class="modal-title">Novo investimento</h2>
         <button onclick="fecharInvestModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div class="opt-grid field">
@@ -1640,7 +1640,7 @@
           </select>
         </div>
         <div>
-          <label class="flabel" for="inv-banco">Banco / Instituição</label>
+          <label class="flabel" for="inv-banco">Banco ou instituição</label>
           <select class="finput" id="inv-banco"></select>
         </div>
       </div>
@@ -1650,11 +1650,11 @@
       </div>
       <div class="opt-grid field">
         <div>
-          <label class="flabel" for="inv-valor">Valor Investido *</label>
+          <label class="flabel" for="inv-valor">Valor investido *</label>
           <input class="finput" type="number" id="inv-valor" step="0.01" min="0.01" placeholder="74000.00">
         </div>
         <div>
-          <label class="flabel" for="inv-valor-atual">Valor Atual</label>
+          <label class="flabel" for="inv-valor-atual">Valor atual</label>
           <input class="finput" type="number" id="inv-valor-atual" step="0.01" min="0" placeholder="Auto ou manual">
         </div>
       </div>
@@ -1662,11 +1662,11 @@
       <div id="inv-negocio-fields" style="display:none;">
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="inv-retorno-mensal">Retorno Mensal Esperado</label>
+            <label class="flabel" for="inv-retorno-mensal">Retorno mensal esperado</label>
             <input class="finput" type="number" id="inv-retorno-mensal" step="0.01" min="0" placeholder="4180.00">
           </div>
           <div>
-            <label class="flabel" for="inv-moeda-retorno">Moeda do Retorno</label>
+            <label class="flabel" for="inv-moeda-retorno">Moeda do retorno</label>
             <select class="finput" id="inv-moeda-retorno">
               <option value="BRL">R$ (BRL)</option>
               <option value="USD">US$ (USD)</option>
@@ -1702,20 +1702,20 @@
       <div id="inv-previdencia-fields" style="display:none;">
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="inv-prev-tipo">Tipo Previdência</label>
+            <label class="flabel" for="inv-prev-tipo">Tipo de previdência</label>
             <select class="finput" id="inv-prev-tipo">
               <option value="VGBL">VGBL</option>
               <option value="PGBL">PGBL</option>
             </select>
           </div>
           <div>
-            <label class="flabel" for="inv-prev-taxa-admin">Taxa Admin (%/ano)</label>
+            <label class="flabel" for="inv-prev-taxa-admin">Taxa de administração (% ao ano)</label>
             <input class="finput" type="number" id="inv-prev-taxa-admin" step="0.01" min="0" placeholder="0.50">
           </div>
         </div>
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="inv-prev-aporte">Aporte Mensal (R$)</label>
+            <label class="flabel" for="inv-prev-aporte">Aporte mensal (R$)</label>
             <input class="finput" type="number" id="inv-prev-aporte" step="0.01" min="0" placeholder="100.00">
           </div>
           <div>
@@ -1728,7 +1728,7 @@
       <div id="inv-renda-fixa-fields" style="display:none;">
         <div class="opt-grid field">
           <div>
-            <label class="flabel" for="inv-rendimento-pct">Rendimento último mês (%)</label>
+            <label class="flabel" for="inv-rendimento-pct">Rendimento no último mês (%)</label>
             <input class="finput" type="number" id="inv-rendimento-pct" step="0.01" min="0" placeholder="0.96">
           </div>
           <div>
@@ -1744,12 +1744,12 @@
       </div>
       <!-- Objetivo -->
       <div class="field">
-        <label class="flabel" for="inv-objetivo">Objetivo / Finalidade</label>
+        <label class="flabel" for="inv-objetivo">Objetivo</label>
         <input class="finput" type="text" id="inv-objetivo" placeholder="Ex: Entrada da casa, Aposentadoria...">
       </div>
       <div class="opt-grid field">
         <div>
-          <label class="flabel" for="inv-data-inicio">Data Início *</label>
+          <label class="flabel" for="inv-data-inicio">Data de início *</label>
           <input class="finput" type="date" id="inv-data-inicio">
         </div>
         <div>
@@ -1775,7 +1775,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:420px;">
       <div class="modal-head">
-        <h2 class="modal-title">Registrar Rendimento</h2>
+        <h2 class="modal-title">Registrar rendimento</h2>
         <button onclick="fecharRendimentoModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div id="rend-invest-info" class="quadro"></div>
@@ -1820,7 +1820,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:420px;">
       <div class="modal-head">
-        <h2 class="modal-title">Registrar Aporte</h2>
+        <h2 class="modal-title">Registrar aporte</h2>
         <button onclick="fecharAporteModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div id="aporte-invest-info" class="quadro"></div>
@@ -1851,7 +1851,7 @@
       <input type="hidden" id="aporte-invest-id" value="">
       <div class="modal-foot">
         <button onclick="fecharAporteModal()" type="button" class="btn btn-ghost">Cancelar</button>
-        <button onclick="confirmarAporte()" type="button" class="btn btn-primary">Registrar Aporte</button>
+        <button onclick="confirmarAporte()" type="button" class="btn btn-primary">Registrar aporte</button>
       </div>
     </div>
   </div>
@@ -1862,7 +1862,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:420px;">
       <div class="modal-head">
-        <h2 class="modal-title">Atualizar Saldo</h2>
+        <h2 class="modal-title">Atualizar saldo</h2>
         <button onclick="fecharAtualizarSaldoModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div id="atsaldo-invest-info" class="quadro"></div>
@@ -1891,7 +1891,7 @@
   <div id="modal-backdrop">
     <div class="modal-box" role="dialog" aria-modal="true" tabindex="-1" onclick="event.stopPropagation()" style="max-width:420px;">
       <div class="modal-head">
-        <h2 class="modal-title">Nova Compra</h2>
+        <h2 class="modal-title">Nova compra</h2>
         <button onclick="fecharCompraCriptoModal()" type="button" class="icon-btn icon-btn-sm" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
       </div>
       <div id="compra-cripto-info" class="quadro"></div>
@@ -1922,7 +1922,7 @@
       <input type="hidden" id="cc-invest-id" value="">
       <div class="modal-foot">
         <button onclick="fecharCompraCriptoModal()" type="button" class="btn btn-ghost">Cancelar</button>
-        <button onclick="confirmarCompraCripto()" type="button" class="btn btn-primary">Registrar Compra</button>
+        <button onclick="confirmarCompraCripto()" type="button" class="btn btn-primary">Registrar compra</button>
       </div>
     </div>
   </div>

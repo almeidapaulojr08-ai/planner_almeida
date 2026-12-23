@@ -22,7 +22,7 @@ function renderInvestimentos() {
   // Populate titular filter
   const titSel = document.getElementById('inv-titular-filter');
   if (titSel && titSel.options.length <= 1) {
-    titSel.innerHTML = `<option value="">Todos Titulares</option>
+    titSel.innerHTML = `<option value="">Todos os titulares</option>
       <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
       <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
   }
@@ -48,7 +48,7 @@ function renderInvestimentos() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total Investido</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total investido</p>
       <p style="font-size:22px;font-weight:800;color:var(--text);">${brl(totalInvestido)}</p>
     </div>
     <div class="card" style="padding:20px;">
@@ -57,7 +57,7 @@ function renderInvestimentos() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Valor Atual</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Valor atual</p>
       <p style="font-size:22px;font-weight:800;color:#059669;">${brl(totalAtual)}</p>
     </div>
     <div class="card" style="padding:20px;">
@@ -66,7 +66,7 @@ function renderInvestimentos() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ca8a04" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total Rendimentos</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Total de rendimentos</p>
       <p style="font-size:22px;font-weight:800;color:#ca8a04;">${brl(totalRendimentos)}</p>
     </div>
     <div class="card" style="padding:20px;">
@@ -75,7 +75,7 @@ function renderInvestimentos() {
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${lucro >= 0 ? '#059669' : '#e11d48'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Lucro / Prejuízo</p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:4px;">Lucro ou prejuízo</p>
       <p style="font-size:22px;font-weight:800;color:${lucro >= 0 ? '#059669' : '#e11d48'};">${brl(lucro)}</p>
     </div>
   `;
@@ -127,7 +127,7 @@ function renderInvestimentos() {
             <span style="font-size:11px;font-weight:700;color:${jaLucro ? '#059669' : '#4f46e5'};">${pctPago}%</span>
           </div>
           <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;">
-            <span style="font-size:11px;color:var(--text-3);">Retorno/mês: <strong>${isUSD ? 'US$ '+inv.retornoMensal.toFixed(2)+' (≈'+brl(retornoMensalBRL)+')' : brl(inv.retornoMensal)}</strong></span>
+            <span style="font-size:11px;color:var(--text-3);">Retorno/mês: <strong>${isUSD ? 'US$ '+inv.retornoMensal.toFixed(2).replace('.', ',')+' (≈'+brl(retornoMensalBRL)+')' : brl(inv.retornoMensal)}</strong></span>
             <span style="font-size:11px;color:var(--text-3);">Break-even: <strong>${mesesParaPagar} meses</strong></span>
             <span style="font-size:11px;color:var(--text-3);">Passados: <strong>${mesesPassados} meses</strong></span>
             ${isUSD ? '<span style="font-size:11px;color:var(--muted);">Câmbio: US$ 1 = '+brl(taxa)+'</span>' : ''}
@@ -181,15 +181,15 @@ function renderInvestimentos() {
         <div style="margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
             <span style="font-size:12px;font-weight:700;color:var(--text-2);">${inv.prevTipo || 'VGBL'} · Taxa Admin: ${inv.prevTaxaAdmin || 0}%/ano</span>
-            <span style="font-size:12px;font-weight:700;color:${rendBruto >= 0 ? '#059669' : '#e11d48'};">${rendBruto >= 0 ? '+' : ''}${pctRend.toFixed(2)}% acumulado</span>
+            <span style="font-size:12px;font-weight:700;color:${rendBruto >= 0 ? '#059669' : '#e11d48'};">${rendBruto >= 0 ? '+' : ''}${pctRend.toFixed(2).replace('.', ',')}% acumulado</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
             <div>
-              <p style="font-size:11px;color:var(--muted);">Total Aportado</p>
+              <p style="font-size:11px;color:var(--muted);">Total aportado</p>
               <p style="font-size:13px;font-weight:700;color:var(--text);">${brl(aportes)}</p>
             </div>
             <div>
-              <p style="font-size:11px;color:var(--muted);">Valor Atual</p>
+              <p style="font-size:11px;color:var(--muted);">Valor atual</p>
               <p style="font-size:13px;font-weight:700;color:#2563eb;">${brl(atual)}</p>
             </div>
             <div>
@@ -221,23 +221,23 @@ function renderInvestimentos() {
       breakEvenHtml = `
         <div style="margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
-            <span style="font-size:12px;font-weight:700;color:var(--text-2);">Detalhes Cripto${comprasLabel ? ' · ' + comprasLabel : ''}</span>
+            <span style="font-size:12px;font-weight:700;color:var(--text-2);">Detalhes da cripto${comprasLabel ? ' · ' + comprasLabel : ''}</span>
             <span style="font-size:12px;font-weight:800;color:${lucroBRL >= 0 ? '#059669' : '#e11d48'};">${lucroBRL >= 0 ? 'Valorizando' : 'Desvalorizando'}</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
             <div>
               <p style="font-size:11px;color:var(--muted);">Investido</p>
-              <p style="font-size:13px;font-weight:700;color:var(--text);">US$ ${inv.criptoUSD.toFixed(2)}</p>
-              <p style="font-size:11px;color:var(--text-3);">PTAX médio: R$ ${(inv.criptoPtaxCompra||0).toFixed(2)}</p>
+              <p style="font-size:13px;font-weight:700;color:var(--text);">US$ ${inv.criptoUSD.toFixed(2).replace('.', ',')}</p>
+              <p style="font-size:11px;color:var(--text-3);">PTAX médio: R$ ${(inv.criptoPtaxCompra||0).toFixed(2).replace('.', ',')}</p>
             </div>
             <div>
               <p style="font-size:11px;color:var(--muted);">Tokens</p>
               <p style="font-size:13px;font-weight:700;color:var(--text);">${inv.criptoTokens.toLocaleString('pt-BR', {maximumFractionDigits:6})}</p>
-              <p style="font-size:11px;color:var(--text-3);">PM: US$ ${precoMedio.toFixed(6)}</p>
+              <p style="font-size:11px;color:var(--text-3);">PM: US$ ${precoMedio.toFixed(6).replace('.', ',')}</p>
             </div>
             <div>
-              <p style="font-size:11px;color:var(--muted);">Preço Atual</p>
-              <p style="font-size:13px;font-weight:700;color:#2563eb;">US$ ${precoAtual.toFixed(6)}</p>
+              <p style="font-size:11px;color:var(--muted);">Preço atual</p>
+              <p style="font-size:13px;font-weight:700;color:#2563eb;">US$ ${precoAtual.toFixed(6).replace('.', ',')}</p>
               <p style="font-size:11px;color:var(--text-3);">
                 <a href="#" onclick="editarPrecoAtualCripto('${inv.id}');return false;" style="color:#2563eb;text-decoration:underline;">Atualizar</a>
               </p>
@@ -245,19 +245,19 @@ function renderInvestimentos() {
           </div>
           <div style="border-top:1px solid var(--border);padding-top:10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
             <div>
-              <p style="font-size:11px;color:var(--muted);">Valor Atual (USD)</p>
-              <p style="font-size:13px;font-weight:700;color:var(--text);">US$ ${valorAtualUSD.toFixed(2)}</p>
+              <p style="font-size:11px;color:var(--muted);">Valor atual (USD)</p>
+              <p style="font-size:13px;font-weight:700;color:var(--text);">US$ ${valorAtualUSD.toFixed(2).replace('.', ',')}</p>
             </div>
             <div>
-              <p style="font-size:11px;color:var(--muted);">Valor Atual (BRL)</p>
+              <p style="font-size:11px;color:var(--muted);">Valor atual (BRL)</p>
               <p style="font-size:13px;font-weight:700;color:#2563eb;">${brl(valorAtualBRL)}</p>
             </div>
             <div>
-              <p style="font-size:11px;color:var(--muted);">Lucro / Prejuízo</p>
-              <p style="font-size:13px;font-weight:700;color:${lucroBRL >= 0 ? '#059669' : '#e11d48'};">${lucroBRL >= 0 ? '+' : ''}${brl(lucroBRL)} (${lucroPct >= 0 ? '+' : ''}${lucroPct.toFixed(1)}%)</p>
+              <p style="font-size:11px;color:var(--muted);">Lucro ou prejuízo</p>
+              <p style="font-size:13px;font-weight:700;color:${lucroBRL >= 0 ? '#059669' : '#e11d48'};">${lucroBRL >= 0 ? '+' : ''}${brl(lucroBRL)} (${lucroPct >= 0 ? '+' : ''}${lucroPct.toFixed(1).replace('.', ',')}%)</p>
             </div>
           </div>
-          <p style="font-size:11px;color:var(--muted);margin-top:8px;">Dólar atual: R$ ${dolarAtual.toFixed(2)} · Investido em BRL: ${brl(custoTotalBRL)}</p>
+          <p style="font-size:11px;color:var(--muted);margin-top:8px;">Dólar atual: R$ ${dolarAtual.toFixed(2).replace('.', ',')} · Investido em BRL: ${brl(custoTotalBRL)}</p>
         </div>`;
     }
 
@@ -290,7 +290,7 @@ function renderInvestimentos() {
           <p style="font-size:14px;font-weight:700;color:var(--text);">${brl(inv.valorInvestido)}</p>
         </div>
         <div>
-          <p style="font-size:11px;color:var(--muted);">Valor Atual</p>
+          <p style="font-size:11px;color:var(--muted);">Valor atual</p>
           <p style="font-size:14px;font-weight:700;color:#2563eb;">${brl(valorAtual)}</p>
         </div>
         <div>
@@ -299,17 +299,17 @@ function renderInvestimentos() {
         </div>
         <div>
           <p style="font-size:11px;color:var(--muted);">Retorno</p>
-          <p style="font-size:14px;font-weight:700;color:${pctRetorno >= 0 ? '#059669' : '#e11d48'};">${pctRetorno >= 0 ? '+' : ''}${pctRetorno.toFixed(1)}%</p>
+          <p style="font-size:14px;font-weight:700;color:${pctRetorno >= 0 ? '#059669' : '#e11d48'};">${pctRetorno >= 0 ? '+' : ''}${pctRetorno.toFixed(1).replace('.', ',')}%</p>
         </div>
       </div>
       ${breakEvenHtml}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
         ${inv.tipo === 'cripto' ? `
-        <button onclick="abrirCompraCriptoModal('${inv.id}')" style="padding:8px 16px;background:#f59e0b;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">+ Nova Compra</button>
+        <button onclick="abrirCompraCriptoModal('${inv.id}')" style="padding:8px 16px;background:#f59e0b;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">+ Nova compra</button>
         <button onclick="verComprasCripto('${inv.id}')" style="padding:8px 16px;background:var(--tint-amber);color:var(--on-amber);border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Compras</button>
         ` : inv.tipo === 'previdencia' ? `
         <button onclick="abrirAporteModal('${inv.id}')" style="padding:8px 16px;background:var(--on-rose);color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">+ Aporte</button>
-        <button onclick="abrirAtualizarSaldoModal('${inv.id}')" style="padding:8px 16px;background:#059669;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Atualizar Saldo</button>
+        <button onclick="abrirAtualizarSaldoModal('${inv.id}')" style="padding:8px 16px;background:#059669;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Atualizar saldo</button>
         <button onclick="verRendimentos('${inv.id}')" style="padding:8px 16px;background:var(--tint-blue);color:#2563eb;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Histórico</button>
         ` : `
         <button onclick="abrirRendimentoModal('${inv.id}')" style="padding:8px 16px;background:#059669;color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">+ Rendimento</button>
@@ -364,7 +364,7 @@ function calcCriptoBRL() {
   const resumo = document.getElementById('inv-cripto-resumo');
   if (usd > 0 && ptax > 0) {
     const brlVal = usd * ptax;
-    resumo.innerHTML = `Valor investido em BRL: <strong>R$ ${brlVal.toFixed(2)}</strong> (US$ ${usd.toFixed(2)} × R$ ${ptax.toFixed(2)})`;
+    resumo.innerHTML = `Valor investido em BRL: <strong>R$ ${brlVal.toFixed(2).replace('.', ',')}</strong> (US$ ${usd.toFixed(2).replace('.', ',')} × R$ ${ptax.toFixed(2).replace('.', ',')})`;
     resumo.style.display = 'block';
   } else {
     resumo.style.display = 'none';
@@ -393,7 +393,7 @@ function abrirNovoInvestModal(editId) {
   const modal = document.getElementById('invest-modal');
   modal.style.display = 'block';
   document.getElementById('inv-edit-id').value = editId || '';
-  document.getElementById('invest-modal-title').textContent = editId ? 'Editar Investimento' : 'Novo Investimento';
+  document.getElementById('invest-modal-title').textContent = editId ? 'Editar investimento' : 'Novo investimento';
 
   const bankSel = document.getElementById('inv-banco');
   bankSel.innerHTML = '<option value="">Nenhum</option>' + Object.entries(BANKS).map(([k,v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.name)}</option>`).join('');
@@ -435,7 +435,7 @@ function abrirNovoInvestModal(editId) {
       if (inv.tipo === 'cripto') {
         calcCriptoBRL();
         if (temCompras) {
-          document.getElementById('inv-cripto-resumo').innerHTML = `Valores controlados pelo histórico de compras (${inv.compras.length} compra${inv.compras.length!==1?'s':''}). Use <strong>"+ Nova Compra"</strong> para adicionar.`;
+          document.getElementById('inv-cripto-resumo').innerHTML = `Valores controlados pelo histórico de compras (${inv.compras.length} compra${inv.compras.length!==1?'s':''}). Use <strong>"+ Nova compra"</strong> para adicionar.`;
           document.getElementById('inv-cripto-resumo').style.display = 'block';
           document.getElementById('inv-cripto-resumo').style.background = 'var(--tint-blue)';
           document.getElementById('inv-cripto-resumo').style.color = 'var(--on-blue)';
@@ -653,7 +653,7 @@ function abrirCompraCriptoModal(id) {
   const nCompras = (inv.compras || []).length;
   document.getElementById('compra-cripto-info').innerHTML = `
     <p style="font-size:14px;font-weight:700;color:var(--text);">${escapeHtml(inv.desc)}</p>
-    <p style="font-size:12px;color:var(--text-3);margin-top:4px;">Total: US$ ${inv.criptoUSD.toFixed(2)} · ${inv.criptoTokens.toLocaleString('pt-BR',{maximumFractionDigits:6})} tokens · ${nCompras} compra${nCompras!==1?'s':''}</p>
+    <p style="font-size:12px;color:var(--text-3);margin-top:4px;">Total: US$ ${inv.criptoUSD.toFixed(2).replace('.', ',')} · ${inv.criptoTokens.toLocaleString('pt-BR',{maximumFractionDigits:6})} tokens · ${nCompras} compra${nCompras!==1?'s':''}</p>
   `;
 }
 
@@ -708,9 +708,9 @@ function verComprasCripto(id) {
     const precoToken = c.tokens > 0 ? (c.usd / c.tokens) : 0;
     return `<tr style="border-bottom:1px solid var(--surface-2);">
       <td style="padding:8px 12px;font-size:13px;">${fmtDate(c.data)}</td>
-      <td style="padding:8px 12px;text-align:right;font-size:13px;font-weight:600;">US$ ${c.usd.toFixed(2)}</td>
+      <td style="padding:8px 12px;text-align:right;font-size:13px;font-weight:600;">US$ ${c.usd.toFixed(2).replace('.', ',')}</td>
       <td style="padding:8px 12px;text-align:right;font-size:13px;">${c.tokens.toLocaleString('pt-BR',{maximumFractionDigits:6})}</td>
-      <td style="padding:8px 12px;text-align:right;font-size:13px;color:var(--text-3);">R$ ${c.ptax.toFixed(2)}</td>
+      <td style="padding:8px 12px;text-align:right;font-size:13px;color:var(--text-3);">R$ ${c.ptax.toFixed(2).replace('.', ',')}</td>
       <td style="padding:8px 12px;text-align:right;font-size:13px;font-weight:600;color:#2563eb;">${brl(brlVal)}</td>
       <td style="padding:8px 12px;text-align:center;">
         <button onclick="deletarCompraCripto('${inv.id}','${c.id}')" style="background:none;border:none;color:#e11d48;cursor:pointer;font-size:14px;" title="Excluir" class="ico-btn" aria-label="Excluir"><svg class="ico-sm"><use href="#i-trash"/></svg></button>
@@ -729,17 +729,17 @@ function verComprasCripto(id) {
 
   document.getElementById('amort-resumo').innerHTML = `
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Total Investido</p>
-      <p style="font-size:16px;font-weight:800;color:var(--text);">US$ ${totalUSD.toFixed(2)}</p>
+      <p style="font-size:11px;color:var(--muted);">Total investido</p>
+      <p style="font-size:16px;font-weight:800;color:var(--text);">US$ ${totalUSD.toFixed(2).replace('.', ',')}</p>
       <p style="font-size:11px;color:var(--text-3);">${brl(totalBRL)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Total Tokens</p>
+      <p style="font-size:11px;color:var(--muted);">Total de tokens</p>
       <p style="font-size:16px;font-weight:800;color:var(--text-2);">${totalTokens.toLocaleString('pt-BR',{maximumFractionDigits:6})}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Preço Médio / Token</p>
-      <p style="font-size:16px;font-weight:800;color:#4f46e5;">US$ ${pmToken.toFixed(6)}</p>
+      <p style="font-size:11px;color:var(--muted);">Preço médio por token</p>
+      <p style="font-size:16px;font-weight:800;color:#4f46e5;">US$ ${pmToken.toFixed(6).replace('.', ',')}</p>
     </div>
   `;
 
@@ -757,7 +757,7 @@ function verComprasCripto(id) {
   document.getElementById('amort-tfoot').innerHTML = `
     <tr style="border-top:2px solid var(--border);background:var(--bg);font-weight:800;">
       <td style="padding:10px 12px;">TOTAL</td>
-      <td style="padding:10px 12px;text-align:right;">US$ ${totalUSD.toFixed(2)}</td>
+      <td style="padding:10px 12px;text-align:right;">US$ ${totalUSD.toFixed(2).replace('.', ',')}</td>
       <td style="padding:10px 12px;text-align:right;">${totalTokens.toLocaleString('pt-BR',{maximumFractionDigits:6})}</td>
       <td style="padding:10px 12px;"></td>
       <td style="padding:10px 12px;text-align:right;color:#2563eb;">${brl(totalBRL)}</td>
@@ -839,7 +839,7 @@ function confirmarRendimento() {
   }
 
   const valorBRL = moeda === 'USD' ? valor * (S.settings.usdRate || 5.0) : valor;
-  const moedaStr = moeda === 'USD' ? ` (US$ ${valor.toFixed(2)})` : '';
+  const moedaStr = moeda === 'USD' ? ` (US$ ${valor.toFixed(2).replace('.', ',')})` : '';
 
   save();
   fecharRendimentoModal();
@@ -1045,7 +1045,7 @@ function verRendimentos(id) {
     const isAporte = r.tipo === 'aporte';
     const isSaldo = r.tipo === 'saldo';
     const valorBRL = calcRendBRL(r, inv);
-    const moedaInfo = r.moeda === 'USD' ? ` <span style="color:var(--muted);">(US$ ${r.valor.toFixed(2)})</span>` : '';
+    const moedaInfo = r.moeda === 'USD' ? ` <span style="color:var(--muted);">(US$ ${r.valor.toFixed(2).replace('.', ',')})</span>` : '';
     const pctInfo = r.pct ? ` <span style="color:#4f46e5;">${r.pct}%</span>` : '';
     const tagHtml = isAporte ? '<span style="background:var(--tint-pink);color:var(--on-rose);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-right:4px;">APORTE</span>'
       : isSaldo ? '<span style="background:var(--tint-green);color:var(--on-green);font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;margin-right:4px;">SALDO</span>' : '';
@@ -1067,7 +1067,7 @@ function verRendimentos(id) {
 
   document.getElementById('amort-resumo').innerHTML = `
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
-      <p style="font-size:11px;color:var(--muted);">Total Rendimentos</p>
+      <p style="font-size:11px;color:var(--muted);">Total de rendimentos</p>
       <p style="font-size:16px;font-weight:800;color:#059669;">${brl(totalRend)}</p>
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
@@ -1174,7 +1174,7 @@ function renderCatStackedChart() {
         y: {
           stacked: true,
           grid: { color: cssVar('--chart-grid') },
-          ticks: { callback: v => 'R$' + (v>=1000 ? (v/1000).toFixed(1)+'k' : v.toFixed(0)) }
+          ticks: { callback: v => 'R$' + v.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) }
         }
       },
       plugins: {
