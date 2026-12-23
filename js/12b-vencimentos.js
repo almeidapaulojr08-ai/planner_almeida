@@ -43,7 +43,7 @@ function vencLancDaConta(conta, ym) {
 
 // → { valor, total, pago, status: vazio|pago|parcial|aberto|atrasado, txs, pagamentos, venc }
 function vencCelula(conta, ym) {
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocal();
   const venc = vencDiaVenc(conta, ym);
   const vencido = venc && hoje > venc;
   if (conta.tipo === 'cartao') {
@@ -75,7 +75,7 @@ function renderVencimentos() {
 
   const contas = getContasFixas().filter(c => c.user === vencUser).sort((a, b) => (parseInt(a.dia) || 99) - (parseInt(b.dia) || 99) || a.nome.localeCompare(b.nome, 'pt-BR'));
   const meses = Array.from({ length: 12 }, (_, i) => `${vencAno}-${String(i + 1).padStart(2, '0')}`);
-  const ymAtual = new Date().toISOString().slice(0, 7);
+  const ymAtual = hojeLocal().slice(0, 7);
 
   renderVencProximos(contas);
 
@@ -123,7 +123,7 @@ function renderVencProximos(contas) {
   const el = document.getElementById('venc-proximos');
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const itens = [];
-  const ym = new Date().toISOString().slice(0, 7);
+  const ym = hojeLocal().slice(0, 7);
   [ym, ymShift(ym, 1)].forEach(mes => contas.forEach(c => {
     const cel = vencCelula(c, mes);
     if (!cel.venc || !['aberto', 'atrasado', 'parcial'].includes(cel.status)) return;

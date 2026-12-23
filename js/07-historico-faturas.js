@@ -366,7 +366,7 @@ function abrirFaturaModal() {
   instSel.innerHTML = '<option value="">Selecione a instituição</option>' +
     contas.map(a => `<option value="${a.id}">${BANKS[a.bank].name} — ${escapeHtml(a.label)}</option>`).join('');
 
-  document.getElementById('fat-data-pgto').value = now.toISOString().split('T')[0];
+  document.getElementById('fat-data-pgto').value = hojeLocal(now);
 
   renderFaturaDetail();
   document.getElementById('fatura-modal').style.display = 'block';

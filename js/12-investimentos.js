@@ -452,7 +452,7 @@ function abrirNovoInvestModal(editId) {
     document.getElementById('inv-rendimento-pct').value = '';
     document.getElementById('inv-indice').value = 'cdi';
     document.getElementById('inv-objetivo').value = '';
-    document.getElementById('inv-data-inicio').value = new Date().toISOString().slice(0,10);
+    document.getElementById('inv-data-inicio').value = hojeLocal();
     document.getElementById('inv-notas').value = '';
     // Cripto fields
     document.getElementById('inv-cripto-usd').value = '';
@@ -528,7 +528,7 @@ function salvarInvest() {
         criptoPrecoAtual: criptoPrecoAtual,
         compras: [{
           id: 'cc_' + Date.now(),
-          data: dataInicio || new Date().toISOString().slice(0,10),
+          data: dataInicio || hojeLocal(),
           usd: criptoUSD,
           tokens: criptoTokens,
           ptax: criptoPtax || 5.0,
@@ -612,7 +612,7 @@ function migrarCriptoCompras(inv) {
   if (inv.criptoUSD && inv.criptoTokens) {
     inv.compras = [{
       id: 'cc_' + Date.now(),
-      data: inv.dataInicio || new Date().toISOString().slice(0,10),
+      data: inv.dataInicio || hojeLocal(),
       usd: inv.criptoUSD,
       tokens: inv.criptoTokens,
       ptax: inv.criptoPtaxCompra || 5.0,
@@ -647,7 +647,7 @@ function abrirCompraCriptoModal(id) {
   document.getElementById('cc-usd').value = '';
   document.getElementById('cc-tokens').value = '';
   document.getElementById('cc-ptax').value = S.settings.usdRate ? S.settings.usdRate.toFixed(2) : '';
-  document.getElementById('cc-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('cc-data').value = hojeLocal();
   document.getElementById('cc-obs').value = '';
 
   const nCompras = (inv.compras || []).length;
@@ -797,7 +797,7 @@ function abrirRendimentoModal(id) {
   document.getElementById('rend-invest-id').value = id;
   document.getElementById('rend-valor').value = inv.retornoMensal || '';
   document.getElementById('rend-moeda').value = inv.moedaRetorno || 'BRL';
-  document.getElementById('rend-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('rend-data').value = hojeLocal();
   document.getElementById('rend-pct').value = '';
   document.getElementById('rend-obs').value = '';
 
@@ -856,7 +856,7 @@ function abrirAporteModal(id) {
   document.getElementById('aporte-modal').style.display = 'block';
   document.getElementById('aporte-invest-id').value = id;
   document.getElementById('aporte-valor').value = inv.prevAporteMensal || '';
-  document.getElementById('aporte-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('aporte-data').value = hojeLocal();
   document.getElementById('aporte-valor-atual').value = '';
   document.getElementById('aporte-obs').value = '';
 
@@ -947,7 +947,7 @@ function abrirAtualizarSaldoModal(id) {
   document.getElementById('atualizar-saldo-modal').style.display = 'block';
   document.getElementById('atsaldo-invest-id').value = id;
   document.getElementById('atsaldo-valor').value = '';
-  document.getElementById('atsaldo-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('atsaldo-data').value = hojeLocal();
   document.getElementById('atsaldo-diff').style.display = 'none';
 
   const valorAtual = calcValorAtual(inv);

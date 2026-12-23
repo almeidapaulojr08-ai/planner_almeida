@@ -433,7 +433,7 @@ function pagarParcelaDivida(id) {
   const proxParcela = (d.parcelasPagas || 0) + 1;
   document.getElementById('pp-parcela-info').textContent = `Parcela ${proxParcela}/${d.totalParcelas} - ${brl(d.parcelaAmount)}`;
   document.getElementById('pp-valor').value = d.parcelaAmount;
-  document.getElementById('pp-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('pp-data').value = hojeLocal();
 
   // Populate titular select and default to debt's titular
   popularTitularPgto('pp', d.titular);
@@ -500,7 +500,7 @@ function abrirPagarAmortModal(id) {
   const saldo = (d.sistema === 'price' || d.sistema === 'sac') ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount||0) - (d.parcelasPagas||0) * (d.parcelaAmount||0));
   document.getElementById('pa-saldo-info').textContent = brl(saldo);
   document.getElementById('pa-valor').value = '';
-  document.getElementById('pa-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('pa-data').value = hojeLocal();
   document.getElementById('pa-modo').value = 'prazo';
   setPaAmortModo('prazo');
 
@@ -775,7 +775,7 @@ function abrirSimulAmort(id) {
   modal.style.display = 'block';
   document.getElementById('simul-divida-id').value = id;
   document.getElementById('simul-valor').value = '';
-  document.getElementById('simul-data').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('simul-data').value = hojeLocal();
   document.getElementById('simul-resultado').style.display = 'none';
   setSimulModo('prazo');
 

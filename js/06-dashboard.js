@@ -886,7 +886,7 @@ function renderInsights(ym) {
   const el = document.getElementById('dash-insights');
   if (!el) return;
   const cards = [];
-  const isCurMonth = ym === new Date().toISOString().slice(0, 7);
+  const isCurMonth = ym === hojeLocal().slice(0, 7);
   const my = txByTitular(S.transactions);
   const gastoReal = t => t.type === 'despesa' && !t.isTransfer && !isExcludedFromChart(t);
   const somaMes = (arr, k) => arr.filter(t => (t.date || '').startsWith(k) && gastoReal(t)).reduce((s, t) => s + amountBrl(t), 0);
@@ -1104,7 +1104,7 @@ function pularConta(id) {
 function renderProjecao(ym) {
   const el = document.getElementById('dash-projecao');
   if (!el) return;
-  const hojeYM = new Date().toISOString().slice(0, 7);
+  const hojeYM = hojeLocal().slice(0, 7);
   if (ym !== hojeYM) { el.style.display = 'none'; return; }
   const my = txByTitular(S.transactions);
   const real = t => !t.isTransfer && !isPgtoFatura(t);
@@ -1136,7 +1136,7 @@ function renderProjecao(ym) {
   const espM = varManual > 0 ? varManual : espAuto;
   // saldo atual em contas (não cartão): receitas - despesas lançadas até hoje
   const contas = S.accounts.filter(a => a.accountType !== 'cartao' && (titularFilter === 'ambos' || a.owner === (titularFilter === 'paulo' ? S.settings.u1 : S.settings.u2)));
-  const hoje = new Date().toISOString().slice(0, 10);
+  const hoje = hojeLocal();
   let saldo = 0;
   contas.forEach(a => { S.transactions.filter(t => t.accountId === a.id && (t.date || '') <= hoje).forEach(t => { saldo += t.type === 'receita' ? amountBrl(t) : (t.type === 'despesa' ? -amountBrl(t) : 0); }); });
   const rows = [];

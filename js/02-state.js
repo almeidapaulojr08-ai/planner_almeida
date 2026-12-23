@@ -119,6 +119,14 @@ const BANKS = {
   },
 };
 
+// ─── DATA DE HOJE ─────────────────────────────────────────────────────────────
+// 'YYYY-MM-DD' no fuso do aparelho. NÃO usar toISOString() pra isso: ele é UTC, e no Brasil
+// (UTC-3) das 21h à meia-noite já devolve o dia seguinte (e, no último dia, o mês seguinte).
+// Carimbos de sincronização (updatedAt, deletedAt) continuam em toISOString().
+function hojeLocal(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 // ─── PERSISTENCE ──────────────────────────────────────────────────────────────
 function load() {
   try {

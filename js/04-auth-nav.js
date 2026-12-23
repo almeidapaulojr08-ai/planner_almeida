@@ -176,7 +176,7 @@ function toggleRecorrenteMeses() {
 }
 
 function setTodayDate() {
-  document.getElementById('f-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-data').value = hojeLocal();
 }
 
 function toast(msg, dur=3000) {

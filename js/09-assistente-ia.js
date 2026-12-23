@@ -143,7 +143,7 @@ function buildSystemPrompt() {
   const recCats = catsToText(getReceitaCats());
 
   return `Você é Salem, assistente financeiro de um casal brasileiro. Responda SEMPRE em PT-BR.
-Data atual: ${now.toISOString().slice(0,10)}. Usuários: ${S.settings.u1} e ${S.settings.u2}.
+Data atual: ${hojeLocal(now)}. Usuários: ${S.settings.u1} e ${S.settings.u2}.
 
 CONTAS:
 ${accInfo}
@@ -166,7 +166,7 @@ REGRAS:
 - Formate valores como R$ X.XXX,XX
 - Seja conciso e direto; use listas curtas quando comparar coisas
 - NUNCA estime números de cabeça: qualquer total, média, comparação ou ranking vem de summarize_transactions (agregado), get_fatura (fatura de cartão) ou get_budget (orçamento vs realizado). search_transactions serve pra listar lançamentos individuais.
-- "Este mês" = ${now.toISOString().slice(0,7)}; "mês passado" = mês anterior. Ano corrente = ${curYear}.
+- "Este mês" = ${hojeLocal(now).slice(0, 7)}; "mês passado" = mês anterior. Ano corrente = ${curYear}.
 - Quando o usuário perguntar "com quem/quem gastou", agrupe por usuário (group_by: user). Categorias como Pedro são category.
 - "Despesas do casal" = compartilhada:true (divididas 50/50). Pra "quem deve pra quem" use summarize_transactions com compartilhada:true e group_by:user: quem pagou mais recebe metade da diferença.
 - Despesas de cartão de crédito contam na data da compra; pagamentos de fatura já são excluídos automaticamente dos totais.
@@ -771,7 +771,7 @@ ${mTx.length === 0 ? '<br><span style="color:var(--muted);">Nenhuma transação 
 
   // ── GASTOS HOJE ──
   if (n.includes('gastei hoje') || n.includes('gastos hoje')) {
-    const today = now.toISOString().slice(0, 10);
+    const today = hojeLocal(now);
     const txs = S.transactions.filter(t => t.type === 'despesa' && t.date === today);
     if (txs.length === 0) return 'Nenhuma despesa registrada hoje.';
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
