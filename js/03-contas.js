@@ -160,6 +160,23 @@ function fecharModalConta() {
   editContaId = null;
 }
 
+// Mudar o fechamento vale só pra compra lançada dali em diante. Compra com faturaRef gravada já
+// está presa à sua fatura; a que não tem é calculada na hora pelo fechamento do cartão, então
+// recebe aqui a fatura de AGORA. Chamar ANTES de trocar a conta em S.accounts (usa o fechamento
+// antigo). Devolve quantas compras do cartão existem.
+function fixarFaturasDoCartao(cardId) {
+  const agora = new Date().toISOString();
+  let n = 0;
+  S.transactions.forEach(tx => {
+    if (!tx || tx.formaPgto !== 'credito' || tx.accountId !== cardId) return;
+    n++;
+    if (tx.faturaRef) return;
+    const ref = getTxFaturaRef(tx);   // '' quando não tem data: não pertence a fatura nenhuma, segue assim
+    if (/^\d{4}-\d{2}$/.test(ref)) { tx.faturaRef = ref; tx.updatedAt = agora; }
+  });
+  return n;
+}
+
 function salvarConta() {
   let bank = document.getElementById('cm-banco').value;
   if (bank === '__novo__') {
@@ -182,37 +199,23 @@ function salvarConta() {
     updatedAt: new Date().toISOString(),
   };
 
-  let fechaAntigo = null;
+  let faturasMantidas = 0;
   if (editContaId) {
     const idx = S.accounts.findIndex(x => x.id === editContaId);
     if (idx >= 0) {
-      fechaAntigo = S.accounts[idx].fecha || null;
+      const velha = S.accounts[idx];
+      if (String(velha.fecha || '') !== String(obj.fecha || '') || velha.accountType !== obj.accountType) faturasMantidas = fixarFaturasDoCartao(velha.id);
       S.accounts[idx] = { ...S.accounts[idx], ...obj };   // campos que este formulário não mostra continuam
     }
   } else {
     S.accounts.push(obj);
   }
 
-  // If card fecha changed, recalculate faturaRef for all credit transactions on this card
-  if (isCartao && obj.fecha && obj.fecha !== fechaAntigo) {
-    const fechaDia = parseInt(obj.fecha);
-    let recalc = 0;
-    S.transactions.forEach(tx => {
-      if (tx.formaPgto === 'credito' && tx.accountId === obj.id) {
-        const [ty, tm, day] = tx.date.split('-').map(Number);
-        // aritmética de mês inteiro (setMonth estoura em datas 29/30/31)
-        const ymRef = ty * 12 + (tm - 1) + (day > fechaDia ? 1 : 0);
-        const newRef = `${Math.floor(ymRef / 12)}-${String(ymRef % 12 + 1).padStart(2, '0')}`;
-        if (tx.faturaRef !== newRef) { tx.faturaRef = newRef; recalc++; }
-      }
-    });
-    if (recalc > 0) toast(`🔄 ${recalc} transações recalculadas para nova data de fechamento`);
-  }
-
   save();
   fecharModalConta();
   renderContas();
-  toast('✅ Salvo!');
+  if (faturasMantidas) toast(`✅ Salvo! As ${faturasMantidas} compras já lançadas continuam nas mesmas faturas. O novo fechamento vale para as próximas.`, 7000);
+  else toast('✅ Salvo!');
 }
 
 function deletarConta(id) {
