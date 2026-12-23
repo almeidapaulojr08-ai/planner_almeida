@@ -491,7 +491,7 @@ function buscarGlobal(q, limite = 8) {
     };
     contas.filter(a => !nome || a.owner === nome).forEach(a => addCad('conta', a.id, a.label || (BANKS[a.bank] || {}).name, [a.accountType === 'cartao' ? 'Cartão' : 'Conta', a.owner].filter(Boolean).join(' · '), null, 'contas', (BANKS[a.bank] || {}).name));
     _intLista(S.debts).filter(d => !nome || d.titular === nome).forEach(d => {
-      const saldo = d.sistema === 'price' || d.sistema === 'sac' ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount || 0) - (d.parcelasPagas || 0) * (d.parcelaAmount || 0));
+      const saldo = saldoDivida(d);
       addCad('divida', d.id, d.desc, ['Dívida', d.titular].filter(Boolean).join(' · '), num(saldo), 'dividas', (BANKS[d.bank] || {}).name);
     });
     _intLista(S.investments).filter(i => !nome || i.titular === nome).forEach(i => addCad('investimento', i.id, i.desc, [(TIPO_INVEST[i.tipo] || {}).label || 'Investimento', i.titular].filter(Boolean).join(' · '), num(calcValorAtual(i)), 'investimentos', (TIPO_INVEST[i.tipo] || {}).label));

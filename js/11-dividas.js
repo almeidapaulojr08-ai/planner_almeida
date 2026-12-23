@@ -65,8 +65,7 @@ function renderDividas() {
   const allDebts = S.debts;
   const totalDividas = allDebts.reduce((s,d) => s + calcTotalComJuros(d), 0);
   const totalRestante = allDebts.reduce((s,d) => {
-    const hasSist = d.sistema === 'price' || d.sistema === 'sac';
-    return s + (hasSist ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount||0) - (d.parcelasPagas||0) * (d.parcelaAmount||0)));
+    return s + saldoDivida(d);
   }, 0);
   const vencidas = allDebts.filter(d => d.status === 'atrasada').length;
   const pgtoMensal = allDebts.filter(d => d.status !== 'paga').reduce((s,d) => s + (d.parcelaAmount||0), 0);
@@ -127,7 +126,7 @@ function renderDividas() {
     const totalPgtos = ((d.pagamentos || []).reduce((s, p) => s + (p.amount || 0), 0)) + ((d.amortizacoesExtra || []).reduce((s, a) => s + (a.amount || 0), 0));
     const totalRef = calcTotalComJuros(d) || d.totalAmount || 0;
     const pctPago = (d.status === 'paga') ? 100 : (totalRef > 0 ? Math.min(100, Math.round((totalPgtos / totalRef) * 100)) : 0);
-    const saldoDev = hasSistema ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount||0) - (d.parcelasPagas||0) * (d.parcelaAmount||0));
+    const saldoDev = saldoDivida(d);
     const restante = saldoDev;
     const hoje = new Date();
     const vencDate = new Date(hoje.getFullYear(), hoje.getMonth(), d.vencimentoDia || 1);
@@ -140,7 +139,7 @@ function renderDividas() {
         </div>
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:15px;font-weight:700;color:var(--text);">${bank.name}</span>
+            <span style="font-size:15px;font-weight:700;color:var(--text);">${escapeHtml(bank.name)}</span>
             <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;background:${st.bg};color:${st.color};">${st.label}</span>
           </div>
           <p style="font-size:13px;color:var(--text-3);margin-top:2px;">${escapeHtml(d.desc)}</p>
@@ -198,11 +197,11 @@ function abrirNovaDividaModal(editId) {
 
   // Populate bank select
   const bankSel = document.getElementById('div-banco');
-  bankSel.innerHTML = Object.entries(BANKS).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join('');
+  bankSel.innerHTML = Object.entries(BANKS).map(([k,v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.name)}</option>`).join('');
 
   // Populate titular select
   const titSel = document.getElementById('div-titular');
-  titSel.innerHTML = `<option value="${S.settings.u1}">${S.settings.u1}</option><option value="${S.settings.u2}">${S.settings.u2}</option>`;
+  titSel.innerHTML = `<option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option><option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
 
   if (editId) {
     const d = S.debts.find(x => x.id === editId);
@@ -441,7 +440,7 @@ function pagarParcelaDivida(id) {
 // Shared: populate titular select for payment modals
 function popularTitularPgto(prefix, defaultTitular) {
   const sel = document.getElementById(prefix + '-titular');
-  sel.innerHTML = `<option value="${S.settings.u1}">${S.settings.u1}</option><option value="${S.settings.u2}">${S.settings.u2}</option>`;
+  sel.innerHTML = `<option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option><option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
   if (defaultTitular) sel.value = defaultTitular;
   filtrarContasPgto(prefix);
 }
@@ -466,7 +465,7 @@ function abrirEscolhaPgto(id) {
   if (!d) return;
   document.getElementById('escolha-pgto-divida-id').value = id;
   const proxParcela = (d.parcelasPagas || 0) + 1;
-  const saldo = (d.sistema === 'price' || d.sistema === 'sac') ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount||0) - (d.parcelasPagas||0) * (d.parcelaAmount||0));
+  const saldo = saldoDivida(d);
   document.getElementById('escolha-pgto-info').innerHTML = `<b>${escapeHtml(d.desc)}</b> — Parcela ${proxParcela}/${d.totalParcelas} | Saldo: ${brl(saldo)}`;
   document.getElementById('escolha-pgto-modal').style.display = 'block';
 }
@@ -496,7 +495,7 @@ function abrirPagarAmortModal(id) {
   modal.style.display = 'block';
   document.getElementById('pa-divida-id').value = id;
 
-  const saldo = (d.sistema === 'price' || d.sistema === 'sac') ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount||0) - (d.parcelasPagas||0) * (d.parcelaAmount||0));
+  const saldo = saldoDivida(d);
   document.getElementById('pa-saldo-info').textContent = brl(saldo);
   document.getElementById('pa-valor').value = '';
   document.getElementById('pa-data').value = hojeLocal();
@@ -533,7 +532,7 @@ function confirmarPagarAmortizacao() {
   const d = S.debts.find(x => x.id === dividaId);
   if (!d) return;
 
-  const saldoAtual = (d.sistema === 'price' || d.sistema === 'sac') ? calcSaldoDevedor(d) : Math.max(0, (d.totalAmount||0) - (d.parcelasPagas||0) * (d.parcelaAmount||0));
+  const saldoAtual = saldoDivida(d);
 
   if (valor > saldoAtual) {
     toast('Valor maior que o saldo devedor (' + brl(saldoAtual) + ')');
@@ -689,6 +688,7 @@ function abrirTabelaAmort(id) {
   const parcelasPagas = d.parcelasPagas || 0;
   const iofTotal = (d.iofBasico || 0) + (d.iofAdc || 0);
 
+  cabecalhoAmort();
   document.getElementById('amort-modal-title').textContent = `Tabela de Amortização — ${d.desc}`;
 
   const { tabela, totalJuros, totalAmort, totalPago } = gerarTabelaAmortizacao(principal, taxaMensal, nParcelas, sistema, dataInicio, parcelasPagas);
@@ -826,6 +826,13 @@ function calcTotalComJuros(d) {
 function calcTotalJuros(d) {
   const principal = d.principal || d.totalAmount || 0;
   return calcTotalComJuros(d) - principal;
+}
+
+// Saldo devedor que aparece nas telas. Todo mundo (cards, modais, busca, IA) usa esta função;
+// o relatório do Telegram (reports/send_report.js) tem uma cópia: mudou aqui, muda lá.
+function saldoDivida(d) {
+  if (d.sistema === 'price' || d.sistema === 'sac') return calcSaldoDevedor(d);
+  return Math.max(0, (d.totalAmount || 0) - (d.parcelasPagas || 0) * (d.parcelaAmount || 0));
 }
 
 function calcSaldoDevedor(d) {

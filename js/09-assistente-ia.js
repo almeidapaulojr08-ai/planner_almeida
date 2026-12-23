@@ -111,11 +111,11 @@ function buildSystemPrompt() {
 
   // Account balances
   const accInfo = S.accounts.map(a => {
-    const txs = S.transactions.filter(t => t.accountId === a.id);
-    const rec = txs.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
-    const desp = txs.filter(t => t.type === 'despesa').reduce((s, t) => s + amountBrl(t), 0);
-    const bal = rec - desp;
-    return `- ${a.label} (id: ${a.id}, tipo: ${a.accountType}): saldo ${brl(bal)}${a.accountType === 'cartao' && a.limit ? ', limite ' + brl(a.limit) : ''}`;
+    if (a.accountType === 'cartao') {
+      const fatura = getCreditTxByFatura(hojeLocal(now).slice(0, 7), a.id).reduce((s, t) => s + amountBrl(t), 0);
+      return `- ${a.label} (id: ${a.id}, tipo: cartao): fatura do mês ${brl(fatura)}${Number(a.limite) ? ', limite ' + brl(Number(a.limite)) : ''}`;
+    }
+    return `- ${a.label} (id: ${a.id}, tipo: ${a.accountType}): saldo ${brl(saldoConta(a))}`;
   }).join('\n');
 
   // Month summary
@@ -123,14 +123,14 @@ function buildSystemPrompt() {
     const d = new Date(t.date + 'T12:00:00');
     return d.getMonth() === curMonth && d.getFullYear() === curYear;
   });
-  const totalRec = mTx.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
-  const totalDesp = mTx.filter(t => t.type === 'despesa').reduce((s, t) => s + amountBrl(t), 0);
+  const totalRec = mTx.filter(t => t.type === 'receita' && !t.isTransfer).reduce((s, t) => s + amountBrl(t), 0);
+  const totalDesp = mTx.filter(ehGastoReal).reduce((s, t) => s + amountBrl(t), 0);
 
   // Debts
-  const debtsInfo = S.debts.length ? S.debts.map(d => `- ${d.desc}: ${brl(d.remaining || d.total)}`).join('\n') : 'Nenhuma';
+  const debtsInfo = S.debts.length ? S.debts.map(d => `- ${d.desc}: saldo devedor ${brl(d.status === 'paga' ? 0 : saldoDivida(d))}`).join('\n') : 'Nenhuma';
 
   // Investments
-  const invInfo = S.investments.length ? S.investments.map(i => `- ${i.desc}: ${brl(i.currentValue || i.amount)}`).join('\n') : 'Nenhum';
+  const invInfo = S.investments.length ? S.investments.map(i => `- ${i.desc}: ${brl(calcValorAtual(i))}`).join('\n') : 'Nenhum';
 
   // Categories
   // Categorias podem vir como array (receita) ou objeto {categoria: [subcategorias]} (despesa)
@@ -312,11 +312,13 @@ const AI_TOOLS = [
 
 function executeAITool(name, args) {
   if (name === 'add_transaction') {
+    const valor = Number(args.amount);
+    if (!(valor > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(args.date || '')) return 'Não adicionei: valor ou data inválidos (data no formato AAAA-MM-DD).';
     const tx = {
       id: 'ai_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
       type: args.type || 'despesa',
       desc: args.desc,
-      amount: args.amount,
+      amount: valor,
       currency: 'BRL',
       accountId: args.accountId,
       category: args.category || 'Outros',
@@ -332,7 +334,7 @@ function executeAITool(name, args) {
     };
     S.transactions.push(tx);
     save();
-    return `Transação adicionada: ${args.desc} - R$ ${args.amount.toFixed(2)}`;
+    return `Transação adicionada: ${args.desc} - R$ ${valor.toFixed(2)}`;
   }
 
   if (name === 'search_transactions') {
@@ -350,11 +352,13 @@ function executeAITool(name, args) {
   }
 
   if (name === 'import_fatura_text') {
-    const parsed = parseFaturaText(args.text, args.month, args.year);
+    const parsed = parseFaturaText(args.text, args.month - 1, args.year);   // a IA manda 1-12
     if (!parsed || !parsed.length) return 'Não consegui extrair transações do texto fornecido.';
     const acc = S.accounts.find(a => a.id === args.accountId);
     const isCartao = acc && acc.accountType === 'cartao';
     const tipo = args.type || 'despesa';
+    const soma = parsed.reduce((s, p) => s + p.amount, 0);
+    if (!confirm(`O assistente quer importar ${parsed.length} lançamentos (${brl(soma)}) em "${acc ? acc.label : args.accountId}", fatura ${String(args.month).padStart(2, '0')}/${args.year}. Importar?`)) return 'O usuário NÃO autorizou a importação. Nada foi gravado.';
     let count = 0;
     for (const p of parsed) {
       S.transactions.push({
@@ -451,6 +455,7 @@ function executeAITool(name, args) {
     const idx = S.transactions.findIndex(t => t.id === args.id);
     if (idx < 0) return 'Transação não encontrada.';
     const tx = S.transactions[idx];
+    if (!confirm(`O assistente quer EXCLUIR "${tx.desc || 'lançamento'}" de ${fmtDate(tx.date)}, ${brl(Math.abs(amountBrl(tx)))}${tx.isTransfer ? ' (os dois lados da transferência)' : ''}. Excluir?`)) return 'O usuário NÃO autorizou a exclusão. Nada foi apagado.';
     S.deletedIds.push({ id: args.id, collection: 'transactions', deletedAt: new Date().toISOString() });
     if (tx.isTransfer && tx.transferId) {
       S.transactions.filter(t => t.transferId === tx.transferId).forEach(t => {
@@ -637,7 +642,9 @@ async function sendChat() {
       } else if (result.toolCalls && result.toolCalls.length > 0) {
         const toolResults = [];
         for (const tc of result.toolCalls) {
-          const toolResult = executeAITool(tc.name, tc.arguments);
+          let toolResult;
+          try { toolResult = executeAITool(tc.name, tc.arguments); }
+          catch (err) { toolResult = 'Erro ao executar ferramenta: ' + err.message; }
           toolResults.push({ id: tc.id, name: tc.name, result: toolResult });
         }
         {
@@ -663,7 +670,8 @@ async function sendChat() {
     } catch(e) {
       removeTyping(typId);
       console.error('Chat AI error:', e);
-      addBubble('ai', `Erro ao consultar IA: ${e.message}. Usando modo offline.`);
+      if (e instanceof ErroNaoSalvo) return;   // a resposta já está na tela; só o histórico do chat não foi gravado
+      addBubble('ai', `Erro ao consultar IA: ${escapeHtml(e.message)}. Usando modo offline.`);
       addBubble('ai', processChat(msg));
     }
 
@@ -695,7 +703,8 @@ function parseMonthFromMsg(txt) {
   const mesesNorm = MESES_FULL.map(m => normalize(m));
   const mesesAbr = MESES.map(m => normalize(m));
   for (let i = 0; i < 12; i++) {
-    if (n.includes(mesesNorm[i]) || n.includes(mesesAbr[i])) return i;
+    // palavra inteira: "maior" não é maio, "outros" não é outubro, "comprar" não é março
+    if (new RegExp(`(^|[^a-z])(${mesesNorm[i]}|${mesesAbr[i]})(?![a-z])`).test(n)) return i;
   }
   const numMatch = n.match(/\b(0[1-9]|1[0-2])\b/);
   if (numMatch) return parseInt(numMatch[1]) - 1;
@@ -708,7 +717,7 @@ function parseYearFromMsg(txt) {
 }
 
 function getAccName(a) {
-  return BANKS[a.bank] ? BANKS[a.bank].name : a.label;
+  return BANKS[a.bank] ? BANKS[a.bank].name : (a.label || 'Conta');
 }
 
 function findAccountByName(txt) {
@@ -753,9 +762,9 @@ function processChat(message) {
     let year = parseYearFromMsg(message);
     if (month === null) month = curMonth;
     const mTx = S.transactions.filter(t => txMonth(t, month, year));
-    const rec = mTx.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
-    const despDeb = mTx.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito').reduce((s, t) => s + amountBrl(t), 0);
-    const despCred = mTx.filter(t => t.type === 'despesa' && t.formaPgto === 'credito').reduce((s, t) => s + amountBrl(t), 0);
+    const rec = mTx.filter(t => t.type === 'receita' && !t.isTransfer).reduce((s, t) => s + amountBrl(t), 0);
+    const despDeb = mTx.filter(t => ehGastoReal(t) && t.formaPgto !== 'credito').reduce((s, t) => s + amountBrl(t), 0);
+    const despCred = mTx.filter(t => ehGastoReal(t) && t.formaPgto === 'credito').reduce((s, t) => s + amountBrl(t), 0);
     const inv = mTx.filter(t => t.type === 'investimento').reduce((s, t) => s + amountBrl(t), 0);
     const saldo = rec - despDeb;
     return `<b>Resumo de ${MESES_FULL[month]} ${year}</b><br><br>
@@ -772,7 +781,7 @@ ${mTx.length === 0 ? '<br><span style="color:var(--muted);">Nenhuma transação 
   // ── GASTOS HOJE ──
   if (n.includes('gastei hoje') || n.includes('gastos hoje')) {
     const today = hojeLocal(now);
-    const txs = S.transactions.filter(t => t.type === 'despesa' && t.date === today);
+    const txs = S.transactions.filter(t => ehGastoReal(t) && t.date === today);
     if (txs.length === 0) return 'Nenhuma despesa registrada hoje.';
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
     let rows = txs.map(t => `<tr><td style="padding:4px 8px 4px 0;">${escapeHtml(t.desc)}</td><td style="padding:4px 0;color:#e11d48;text-align:right;font-weight:600;">${brl(amountBrl(t))}</td></tr>`).join('');
@@ -786,15 +795,15 @@ ${mTx.length === 0 ? '<br><span style="color:var(--muted);">Nenhuma transação 
     let month = parseMonthFromMsg(message);
     let year = parseYearFromMsg(message);
     if (month === null) month = curMonth;
-    const txs = S.transactions.filter(t => t.type === 'despesa' && txMonth(t, month, year));
+    const txs = S.transactions.filter(t => ehGastoReal(t) && txMonth(t, month, year));
     if (txs.length === 0) return `Nenhuma despesa encontrada em ${MESES_FULL[month]} ${year}.`;
     const sorted = [...txs].sort((a, b) => amountBrl(b) - amountBrl(a));
     const top = sorted[0];
     const acc = S.accounts.find(a => a.id === top.accountId);
     return `<b>Maior gasto de ${MESES_FULL[month]}:</b><br><br>
 <span style="font-size:18px;font-weight:800;color:#e11d48;">${brl(amountBrl(top))}</span><br>
-<b>${top.desc}</b> — ${top.category}<br>
-${fmtDate(top.date)}${acc ? ' | ' + getAccName(acc) : ''}${top.formaPgto === 'credito' ? ' (crédito)' : ''}`;
+<b>${escapeHtml(top.desc)}</b> — ${escapeHtml(top.category || 'sem categoria')}<br>
+${fmtDate(top.date)}${acc ? ' | ' + escapeHtml(getAccName(acc)) : ''}${top.formaPgto === 'credito' ? ' (crédito)' : ''}`;
   }
 
   // ── QUANTO GASTEI EM [MES] ──
@@ -802,7 +811,7 @@ ${fmtDate(top.date)}${acc ? ' | ' + getAccName(acc) : ''}${top.formaPgto === 'cr
     let month = parseMonthFromMsg(message);
     let year = parseYearFromMsg(message);
     if (month === null) month = curMonth;
-    const txs = S.transactions.filter(t => t.type === 'despesa' && txMonth(t, month, year));
+    const txs = S.transactions.filter(t => ehGastoReal(t) && txMonth(t, month, year));
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
     const deb = txs.filter(t => t.formaPgto !== 'credito').reduce((s, t) => s + amountBrl(t), 0);
     const cred = txs.filter(t => t.formaPgto === 'credito').reduce((s, t) => s + amountBrl(t), 0);
@@ -818,13 +827,13 @@ ${fmtDate(top.date)}${acc ? ' | ' + getAccName(acc) : ''}${top.formaPgto === 'cr
   // ── QUANTO GASTEI NO [BANCO/CARTAO] ──
   if ((n.includes('gastei no') || n.includes('gastei na') || n.includes('gastos do') || n.includes('gastos da')) && !n.includes('mes')) {
     const acc = findAccountByName(message);
-    if (!acc) return 'Não encontrei essa conta/cartão. As contas cadastradas são: ' + S.accounts.map(a => '<b>' + a.name + '</b>').join(', ');
+    if (!acc) return 'Não encontrei essa conta/cartão. As contas cadastradas são: ' + S.accounts.map(a => '<b>' + escapeHtml(getAccName(a)) + '</b>').join(', ');
     let month = parseMonthFromMsg(message);
     let year = parseYearFromMsg(message);
     if (month === null) month = curMonth;
-    const txs = S.transactions.filter(t => t.type === 'despesa' && t.accountId === acc.id && txMonth(t, month, year));
+    const txs = S.transactions.filter(t => ehGastoReal(t) && t.accountId === acc.id && txMonth(t, month, year));
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
-    return `Gastos no <b>${getAccName(acc)}</b> em ${MESES_FULL[month]} ${year}:<br><br>
+    return `Gastos no <b>${escapeHtml(getAccName(acc))}</b> em ${MESES_FULL[month]} ${year}:<br><br>
 <span style="font-size:18px;font-weight:800;color:#e11d48;">${brl(total)}</span><br>
 <span style="color:var(--muted);">${txs.length} transações.</span>`;
   }
@@ -839,11 +848,11 @@ ${fmtDate(top.date)}${acc ? ' | ' + getAccName(acc) : ''}${top.formaPgto === 'cr
     const catQuery = comIdx >= 0 ? n.substring(comIdx + 4).replace(/[?.!]/g, '').trim() : '';
     const allCats = Object.keys(getDespesaCats()).map(c => ({ name: c, norm: normalize(c) }));
     const found = allCats.find(c => c.norm.includes(catQuery) || catQuery.includes(c.norm));
-    if (!found) return `Não encontrei a categoria "<b>${catQuery}</b>". Categorias disponíveis: ${Object.keys(getDespesaCats()).join(', ')}`;
-    const txs = S.transactions.filter(t => t.type === 'despesa' && normalize(t.category) === found.norm && txMonth(t, month, year));
+    if (!found) return `Não encontrei a categoria "<b>${escapeHtml(catQuery)}</b>". Categorias disponíveis: ${escapeHtml(Object.keys(getDespesaCats()).join(', '))}`;
+    const txs = S.transactions.filter(t => ehGastoReal(t) && normalize(t.category || '') === found.norm && txMonth(t, month, year));
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
     let rows = txs.slice(0, 10).map(t => `<tr><td style="padding:3px 8px 3px 0;">${fmtDate(t.date)}</td><td style="padding:3px 0;">${escapeHtml(t.desc)}</td><td style="text-align:right;color:#e11d48;font-weight:600;">${brl(amountBrl(t))}</td></tr>`).join('');
-    return `Gastos com <b>${found.name}</b> em ${MESES_FULL[month]} ${year}:<br><br>
+    return `Gastos com <b>${escapeHtml(found.name)}</b> em ${MESES_FULL[month]} ${year}:<br><br>
 <span style="font-size:18px;font-weight:800;color:#e11d48;">${brl(total)}</span> (${txs.length} transações)<br><br>
 ${txs.length > 0 ? '<table style="width:100%;border-collapse:collapse;font-size:13px;">' + rows + '</table>' : ''}
 ${txs.length > 10 ? '<br><span style="color:var(--muted);">Mostrando 10 de ' + txs.length + '.</span>' : ''}`;
@@ -854,11 +863,8 @@ ${txs.length > 10 ? '<br><span style="color:var(--muted);">Mostrando 10 de ' + t
     const specAcc = findAccountByName(message);
     if (specAcc && !n.includes('quanto tenho')) {
       // Saldo de conta específica
-      const accTx = S.transactions.filter(t => t.accountId === specAcc.id && t.formaPgto !== 'credito');
-      const rec = accTx.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
-      const desp = accTx.filter(t => t.type === 'despesa').reduce((s, t) => s + amountBrl(t), 0);
-      const saldo = rec - desp + (specAcc.initialBalance || 0);
-      return `Saldo do <b>${getAccName(specAcc)}</b>:<br><br>
+      const saldo = saldoConta(specAcc) + (specAcc.initialBalance || 0);
+      return `Saldo do <b>${escapeHtml(getAccName(specAcc))}</b>:<br><br>
 <span style="font-size:20px;font-weight:800;color:${saldo >= 0 ? '#059669' : '#e11d48'};">${brl(saldo)}</span>`;
     }
     // Saldo geral de todos os bancos
@@ -867,12 +873,9 @@ ${txs.length > 10 ? '<br><span style="color:var(--muted);">Mostrando 10 de ' + t
     let rows = '';
     let totalSaldo = 0;
     bancos.forEach(acc => {
-      const accTx = S.transactions.filter(t => t.accountId === acc.id && t.formaPgto !== 'credito');
-      const rec = accTx.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
-      const desp = accTx.filter(t => t.type === 'despesa').reduce((s, t) => s + amountBrl(t), 0);
-      const saldo = rec - desp + (acc.initialBalance || 0);
+      const saldo = saldoConta(acc) + (acc.initialBalance || 0);
       totalSaldo += saldo;
-      rows += `<tr><td style="padding:5px 0;">${getAccName(acc)}</td><td style="text-align:right;font-weight:700;color:${saldo >= 0 ? '#059669' : '#e11d48'};">${brl(saldo)}</td></tr>`;
+      rows += `<tr><td style="padding:5px 0;">${escapeHtml(getAccName(acc))}</td><td style="text-align:right;font-weight:700;color:${saldo >= 0 ? '#059669' : '#e11d48'};">${brl(saldo)}</td></tr>`;
     });
     return `<b>Saldo dos bancos:</b><br><br>
 <table style="width:100%;border-collapse:collapse;font-size:13px;">${rows}
@@ -884,7 +887,7 @@ ${txs.length > 10 ? '<br><span style="color:var(--muted);">Mostrando 10 de ' + t
     let month = parseMonthFromMsg(message);
     let year = parseYearFromMsg(message);
     if (month === null) month = curMonth;
-    const txs = S.transactions.filter(t => t.type === 'receita' && txMonth(t, month, year));
+    const txs = S.transactions.filter(t => t.type === 'receita' && !t.isTransfer && txMonth(t, month, year));
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
     let rows = txs.map(t => `<tr><td style="padding:3px 8px 3px 0;">${fmtDate(t.date)}</td><td style="padding:3px 0;">${escapeHtml(t.desc)}</td><td style="text-align:right;color:#059669;font-weight:600;">${brl(amountBrl(t))}</td></tr>`).join('');
     return `<b>Receitas de ${MESES_FULL[month]} ${year}:</b><br><br>
@@ -902,10 +905,10 @@ ${txs.length > 0 ? '<table style="width:100%;border-collapse:collapse;font-size:
     if (specAcc) txs = txs.filter(t => t.accountId === specAcc.id);
     txs = txs.filter(t => getTxFaturaRef(t) === fatRef);
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
-    const cardLabel = specAcc ? getAccName(specAcc) : 'todos os cartões';
+    const cardLabel = specAcc ? escapeHtml(getAccName(specAcc)) : 'todos os cartões';
     let rows = txs.slice(0, 15).map(t => {
       const ca = S.accounts.find(a => a.id === t.accountId);
-      return `<tr><td style="padding:3px 8px 3px 0;font-size:12px;color:var(--muted);">${fmtDate(t.date)}</td><td style="padding:3px 0;">${escapeHtml(t.desc)}</td>${!specAcc && ca ? '<td style="padding:3px 4px;font-size:11px;color:#6366f1;">' + ca.name + '</td>' : ''}<td style="text-align:right;color:#e11d48;font-weight:600;">${brl(amountBrl(t))}</td></tr>`;
+      return `<tr><td style="padding:3px 8px 3px 0;font-size:12px;color:var(--muted);">${fmtDate(t.date)}</td><td style="padding:3px 0;">${escapeHtml(t.desc)}</td>${!specAcc && ca ? '<td style="padding:3px 4px;font-size:11px;color:#6366f1;">' + escapeHtml(getAccName(ca)) + '</td>' : ''}<td style="text-align:right;color:#e11d48;font-weight:600;">${brl(amountBrl(t))}</td></tr>`;
     }).join('');
     return `<b>Fatura de ${MESES_FULL[month]} ${year}</b> (${cardLabel}):<br><br>
 <span style="font-size:20px;font-weight:800;color:#e11d48;">${brl(total)}</span> <span style="color:var(--muted);">(${txs.length} lançamentos)</span><br><br>
@@ -933,9 +936,9 @@ ${rows ? '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
     if (!S.debts || S.debts.length === 0) return 'Nenhuma dívida cadastrada.';
     let totalDevido = 0;
     let rows = S.debts.map(d => {
-      const remaining = (d.total || 0) - (d.paid || 0);
+      const remaining = d.status === 'paga' ? 0 : saldoDivida(d);
       totalDevido += remaining;
-      return `<tr><td style="padding:5px 0;"><b>${d.name || d.desc || 'Dívida'}</b></td><td style="text-align:right;color:#e11d48;font-weight:600;">${brl(remaining)}</td></tr>`;
+      return `<tr><td style="padding:5px 0;"><b>${escapeHtml(d.name || d.desc || 'Dívida')}</b></td><td style="text-align:right;color:#e11d48;font-weight:600;">${brl(remaining)}</td></tr>`;
     }).join('');
     return `<b>Suas dívidas:</b><br><br>
 <table style="width:100%;border-collapse:collapse;font-size:13px;">${rows}
@@ -947,7 +950,7 @@ ${rows ? '<table style="width:100%;border-collapse:collapse;font-size:13px;">' +
     let month = parseMonthFromMsg(message);
     let year = parseYearFromMsg(message);
     if (month === null) month = curMonth;
-    const txs = S.transactions.filter(t => t.type === 'despesa' && txMonth(t, month, year));
+    const txs = S.transactions.filter(t => ehGastoReal(t) && txMonth(t, month, year));
     const byCat = {};
     txs.forEach(t => byCat[t.category] = (byCat[t.category] || 0) + amountBrl(t));
     const sorted = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
@@ -1034,13 +1037,13 @@ function handleImportFlow(msg) {
       st.tipo = 'credito';
       st.step = 'awaiting_card';
       const cards = S.accounts.filter(a => a.accountType === 'cartao');
-      const list = cards.map((c, i) => `${i + 1}. ${getAccName(c)} — ${escapeHtml(c.label)}`).join('<br>');
+      const list = cards.map((c, i) => `${i + 1}. ${escapeHtml(getAccName(c))} — ${escapeHtml(c.label)}`).join('<br>');
       return `Qual <b>cartão</b>?<br><br>${list}<br><br>Digite o número ou nome.`;
     } else if (n.includes('debit') || n.includes('banco') || n.includes('conta') || n === '2') {
       st.tipo = 'debito';
       st.step = 'awaiting_card';
       const contas = S.accounts.filter(a => a.accountType !== 'cartao');
-      const list = contas.map((c, i) => `${i + 1}. ${getAccName(c)} — ${escapeHtml(c.label)}`).join('<br>');
+      const list = contas.map((c, i) => `${i + 1}. ${escapeHtml(getAccName(c))} — ${escapeHtml(c.label)}`).join('<br>');
       return `Qual <b>conta bancária</b>?<br><br>${list}<br><br>Digite o número ou nome.`;
     }
     return 'Digite <b>1</b> para Crédito (cartão) ou <b>2</b> para Débito (banco).';
@@ -1062,7 +1065,7 @@ function handleImportFlow(msg) {
     st.card = found;
     st.step = 'awaiting_month';
     const label = st.tipo === 'credito' ? 'fatura' : 'mês de referência';
-    return `${getAccName(found)} — ${found.label}. Qual o <b>${label}</b>? (ex: "março 2026", "03/2026")`;
+    return `${escapeHtml(getAccName(found))} — ${escapeHtml(found.label)}. Qual o <b>${label}</b>? (ex: "março 2026", "03/2026")`;
   }
 
   // Step 3: mês/ano
@@ -1073,7 +1076,7 @@ function handleImportFlow(msg) {
     st.month = month;
     st.year = year;
     st.step = 'awaiting_user';
-    return `<b>${MESES_FULL[month]} ${year}</b>. Qual o <b>titular</b>?<br><br>1. ${S.settings.u1}<br>2. ${S.settings.u2}<br><br>Digite o número ou nome.`;
+    return `<b>${MESES_FULL[month]} ${year}</b>. Qual o <b>titular</b>?<br><br>1. ${escapeHtml(S.settings.u1)}<br>2. ${escapeHtml(S.settings.u2)}<br><br>Digite o número ou nome.`;
   }
 
   // Step 4: titular
@@ -1083,10 +1086,10 @@ function handleImportFlow(msg) {
     } else if (n.includes(normalize(S.settings.u2)) || n === '2') {
       st.user = S.settings.u2;
     } else {
-      return `Não entendi. Digite <b>1</b> para ${S.settings.u1} ou <b>2</b> para ${S.settings.u2}.`;
+      return `Não entendi. Digite <b>1</b> para ${escapeHtml(S.settings.u1)} ou <b>2</b> para ${escapeHtml(S.settings.u2)}.`;
     }
     st.step = 'awaiting_text';
-    return `Titular: <b>${st.user}</b>.<br><br>Agora <b>cole os lançamentos</b>. Formatos aceitos:<br>
+    return `Titular: <b>${escapeHtml(st.user)}</b>.<br><br>Agora <b>cole os lançamentos</b>. Formatos aceitos:<br>
 <code>05 MAR SPOTIFY 31.90</code><br>
 <code>05/03 SPOTIFY R$ 31,90</code><br>
 <code>SPOTIFY 31,90</code><br>
@@ -1104,13 +1107,13 @@ Cole tudo de uma vez. Digite <b>cancelar</b> para abortar.`;
     let rows = parsed.map(t => {
       const catInfo = autoCategorizeTx(t.desc);
       const catLabel = catInfo.category + (catInfo.subcategory ? ' › ' + catInfo.subcategory : '');
-      const parcelaTag = t.parcela ? ` <span style="color:#f59e0b;font-size:11px;">(${t.parcela})</span>` : '';
+      const parcelaTag = t.parcela ? ` <span style="color:#f59e0b;font-size:11px;">(${escapeHtml(t.parcela)})</span>` : '';
       return `<tr><td style="padding:3px 0;font-size:12px;color:var(--muted);">${fmtDate(t.date)}</td><td style="padding:3px 8px;">${escapeHtml(t.desc)}${parcelaTag}</td><td style="font-size:11px;color:#6366f1;">${catLabel}</td><td style="text-align:right;color:#e11d48;font-weight:600;">${brl(t.amount)}</td></tr>`;
     }).join('');
     return `Encontrei <b>${parsed.length} transações</b> (categorias auto-detectadas):<br><br>
 <table style="width:100%;border-collapse:collapse;font-size:13px;">${rows}
 <tr style="border-top:2px solid var(--border);"><td colspan="3" style="padding:6px 0;font-weight:700;">Total</td><td style="text-align:right;font-weight:800;color:#e11d48;">${brl(total)}</td></tr></table>
-<br>${getAccName(st.card)} | ${MESES_FULL[st.month]} ${st.year} | Titular: ${st.user}<br><br>
+<br>${escapeHtml(getAccName(st.card))} | ${MESES_FULL[st.month]} ${st.year} | Titular: ${escapeHtml(st.user)}<br><br>
 Digite <b>confirmar</b> para importar ou <b>cancelar</b> para desistir.`;
   }
 
@@ -1159,6 +1162,8 @@ Digite <b>confirmar</b> para importar ou <b>cancelar</b> para desistir.`;
 function parseFaturaText(text, refMonth, refYear) {
   const mesesAbr = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
   const mesesPat = mesesAbr.join('|');
+  // Linha sem ano: compra de mês DEPOIS do mês da fatura é do ano anterior (dezembro na fatura de janeiro)
+  const anoDe = mes => refMonth !== null && refMonth !== undefined && mes > refMonth ? refYear - 1 : refYear;
 
   // Pre-process: split glued lines. When text has no newlines but contains
   // patterns like "30,68 05 FEV" (amount followed by date), split there.
@@ -1181,11 +1186,11 @@ function parseFaturaText(text, refMonth, refYear) {
       if (dateP) {
         const day = parseInt(dateP[1]);
         const mon = parseInt(dateP[2]) - 1;
-        const yr = dateP[3] ? (dateP[3].length === 2 ? 2000 + parseInt(dateP[3]) : parseInt(dateP[3])) : refYear;
+        const yr = dateP[3] ? (dateP[3].length === 2 ? 2000 + parseInt(dateP[3]) : parseInt(dateP[3])) : anoDe(mon);
         date = `${yr}-${String(mon + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         desc = csvParts.slice(1, -1).join(' ').trim();
-        const valStr = csvParts[csvParts.length - 1].replace(/R\$\s*/i, '').replace(/\./g, '').replace(',', '.');
-        amount = parseFloat(valStr);
+        const valStr = csvParts[csvParts.length - 1];
+        amount = lerValor(valStr);
       }
     }
 
@@ -1196,9 +1201,9 @@ function parseFaturaText(text, refMonth, refYear) {
       if (m) {
         const day = parseInt(m[1]);
         const mi = mesesAbr.indexOf(m[2].toUpperCase());
-        date = `${refYear}-${String(mi + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        date = `${anoDe(mi)}-${String(mi + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         desc = m[3].trim();
-        amount = parseFloat(m[4].replace(/\./g, '').replace(',', '.'));
+        amount = lerValor(m[4]);
       }
     }
 
@@ -1208,10 +1213,10 @@ function parseFaturaText(text, refMonth, refYear) {
       if (m) {
         const day = parseInt(m[1]);
         const mon = parseInt(m[2]) - 1;
-        const yr = m[3] ? (m[3].length === 2 ? 2000 + parseInt(m[3]) : parseInt(m[3])) : refYear;
+        const yr = m[3] ? (m[3].length === 2 ? 2000 + parseInt(m[3]) : parseInt(m[3])) : anoDe(mon);
         date = `${yr}-${String(mon + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         desc = m[4].trim();
-        amount = parseFloat(m[5].replace(/\./g, '').replace(',', '.'));
+        amount = lerValor(m[5]);
       }
     }
 
@@ -1221,10 +1226,10 @@ function parseFaturaText(text, refMonth, refYear) {
       let m = line.match(/^(.+?)\s+(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)[.\s\/\-]*(\d{4})?\s+(?:R\$\s*)?(\d[\d.,]*[.,]\d{2})\s*$/i);
       if (m) {
         const mi = mesesAbr.indexOf(m[2].toUpperCase());
-        const yr = m[3] ? parseInt(m[3]) : refYear;
+        const yr = m[3] ? parseInt(m[3]) : anoDe(mi);
         date = `${yr}-${String(mi + 1).padStart(2, '0')}-01`;
         desc = m[1].trim();
-        amount = parseFloat(m[4].replace(/\./g, '').replace(',', '.'));
+        amount = lerValor(m[4]);
       }
     }
 
@@ -1234,7 +1239,7 @@ function parseFaturaText(text, refMonth, refYear) {
       if (m) {
         date = `${refYear}-${String(refMonth + 1).padStart(2, '0')}-01`;
         desc = m[1].trim();
-        amount = parseFloat(m[2].replace(/\./g, '').replace(',', '.'));
+        amount = lerValor(m[2]);
       }
     }
 

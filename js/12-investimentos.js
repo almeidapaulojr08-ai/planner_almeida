@@ -23,12 +23,12 @@ function renderInvestimentos() {
   const titSel = document.getElementById('inv-titular-filter');
   if (titSel && titSel.options.length <= 1) {
     titSel.innerHTML = `<option value="">Todos Titulares</option>
-      <option value="${S.settings.u1}">${S.settings.u1}</option>
-      <option value="${S.settings.u2}">${S.settings.u2}</option>`;
+      <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
+      <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
   }
 
   let invs = S.investments.filter(inv => {
-    if (search && !inv.desc.toLowerCase().includes(search) && !(BANKS[inv.bank]?.name||'').toLowerCase().includes(search)) return false;
+    if (search && !(inv.desc || '').toLowerCase().includes(search) && !(BANKS[inv.bank]?.name||'').toLowerCase().includes(search)) return false;
     if (tipoFilter && inv.tipo !== tipoFilter) return false;
     if (titFilter && inv.titular !== titFilter) return false;
     return true;
@@ -396,10 +396,10 @@ function abrirNovoInvestModal(editId) {
   document.getElementById('invest-modal-title').textContent = editId ? 'Editar Investimento' : 'Novo Investimento';
 
   const bankSel = document.getElementById('inv-banco');
-  bankSel.innerHTML = '<option value="">Nenhum</option>' + Object.entries(BANKS).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join('');
+  bankSel.innerHTML = '<option value="">Nenhum</option>' + Object.entries(BANKS).map(([k,v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.name)}</option>`).join('');
 
   const titSel = document.getElementById('inv-titular');
-  titSel.innerHTML = `<option value="${S.settings.u1}">${S.settings.u1}</option><option value="${S.settings.u2}">${S.settings.u2}</option>`;
+  titSel.innerHTML = `<option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option><option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
 
   if (editId) {
     const inv = S.investments.find(x => x.id === editId);
