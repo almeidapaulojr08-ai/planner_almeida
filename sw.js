@@ -46,7 +46,13 @@ self.addEventListener('fetch', (event) => {
   if (isOwnModule) {
     event.respondWith(
       fetch(new Request(req, { cache: 'no-cache' }))
-        .then(res => { if (res && res.ok) caches.open(ASSET_CACHE).then(c => c.put(req, res.clone())); return res; })
+        .then(res => {
+          if (res && res.ok) {
+            const copy = res.clone();   // clonar JÁ: depois do return a página já consumiu o corpo
+            caches.open(ASSET_CACHE).then(c => c.put(req, copy));
+          }
+          return res;
+        })
         .catch(() => caches.match(req))
     );
     return;

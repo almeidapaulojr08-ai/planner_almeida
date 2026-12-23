@@ -25,10 +25,10 @@ function setType(t) {
 
   const sel = document.getElementById('f-categoria');
   if (t === 'despesa') {
-    sel.innerHTML = Object.keys(getDespesaCats()).map(c => `<option value="${c}">${c}</option>`).join('');
+    sel.innerHTML = Object.keys(getDespesaCats()).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   } else if (!isTransf) {
     const catList = t === 'investimento' ? getInvestCats() : (getReceitaCats() || []);
-    sel.innerHTML = catList.map(c => `<option value="${c}">${c}</option>`).join('');
+    sel.innerHTML = catList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   }
   if (!isTransf) onCatChange();
 
@@ -41,7 +41,7 @@ function setType(t) {
     const destSel = document.getElementById('f-conta-destino');
     let destAccounts = S.accounts.filter(a => a.accountType === 'conta');
     if (titular) destAccounts = destAccounts.filter(a => a.owner === titular);
-    destSel.innerHTML = destAccounts.map(a => `<option value="${a.id}">${BANKS[a.bank]?.name || a.bank} — ${escapeHtml(a.label)}</option>`).join('');
+    destSel.innerHTML = destAccounts.map(a => `<option value="${a.id}">${escapeHtml(bankOf(a.bank).name)} — ${escapeHtml(a.label)}</option>`).join('');
   }
 }
 
@@ -136,7 +136,7 @@ function onCatChange() {
   const sub = document.getElementById('f-subcategoria');
   if (!sub) return;
   const subs = (currentType === 'despesa' ? getDespesaCats()[cat] : null) || [];
-  sub.innerHTML = '<option value="">Sem subcategoria</option>' + subs.map(s => `<option value="${s}">${s}</option>`).join('');
+  sub.innerHTML = '<option value="">Sem subcategoria</option>' + subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
   // Auto-detect custoTipo
   if (currentType === 'despesa' && cat) setCustoTipo(autoCustoTipo(cat));
 }
@@ -262,7 +262,7 @@ function saveTransacao(e) {
   e.preventDefault();
   const contaId = document.getElementById('f-conta').value;
   const acc = S.accounts.find(a => a.id === contaId);
-  const isUSD = acc && BANKS[acc.bank].currency === 'USD';
+  const isUSD = acc && bankOf(acc.bank).currency === 'USD';
   const amountRaw = parseFloat(document.getElementById('f-valor').value);
   const isDespesa = currentType === 'despesa';
   const isTransf  = currentType === 'transferencia';
@@ -283,6 +283,10 @@ function saveTransacao(e) {
     const destAcc = S.accounts.find(a => a.id === destContaId);
     const origemNome = BANKS[origemAcc?.bank]?.name || 'Origem';
     const destNome = BANKS[destAcc?.bank]?.name || 'Destino';
+    // Contas em moedas diferentes: o valor digitado é o da ORIGEM; o destino recebe convertido
+    const destUSD = bankOf(destAcc?.bank).currency === 'USD';
+    const cotacao = S.settings.usdRate || 5.7;
+    const amountDest = !!isUSD === destUSD ? amountRaw : Math.round((destUSD ? amountRaw / cotacao : amountRaw * cotacao) * 100) / 100;
     const transferId = 'tf_' + Date.now();
     const user = document.getElementById('f-usuario').value;
     const notas = document.getElementById('f-notas').value.trim();
@@ -314,8 +318,8 @@ function saveTransacao(e) {
       id: transferId + '_in',
       type: 'receita',
       desc: `Transferência ← ${origemNome}${descLabel}`,
-      amount: amountRaw,
-      currency: BANKS[destAcc?.bank]?.currency === 'USD' ? 'USD' : 'BRL',
+      amount: amountDest,
+      currency: destUSD ? 'USD' : 'BRL',
       accountId: destContaId,
       category: 'Transferência',
       subcategory: '',
@@ -332,7 +336,7 @@ function saveTransacao(e) {
     document.getElementById('f-valor').value = '';
     document.getElementById('f-descricao').value = '';
     document.getElementById('f-notas').value = '';
-    toast(`✅ Transferência de ${brl(amountRaw)} registrada! ${origemNome} → ${destNome}`);
+    toast(`✅ Transferência de ${isUSD ? 'US$ ' + amountRaw.toFixed(2) : brl(amountRaw)} registrada! ${origemNome} → ${destNome}`);
     return;
   }
 
@@ -359,6 +363,8 @@ function saveTransacao(e) {
     const card = S.accounts.find(a => a.id === contaId);
     const fechaDia = card ? parseInt(card.fecha) || 1 : 1;
     const parcelaAmount = Math.round((amountRaw / numParcelas) * 100) / 100;
+    // A última parcela leva a sobra dos centavos: a soma bate com o valor da compra
+    const ultimaParcela = Math.round((amountRaw - parcelaAmount * (numParcelas - 1)) * 100) / 100;
 
     // Fatura da 1ª parcela: a escolhida no campo "Fatura" (padrão = sugerida pelo fechamento)
     const d = new Date(date + 'T12:00:00');
@@ -389,7 +395,7 @@ function saveTransacao(e) {
         date: addMesesData(date, i),
         id: Date.now().toString() + '_' + i,
         desc: `${desc} (${String(i+1).padStart(2,'0')}/${String(numParcelas).padStart(2,'0')})`,
-        amount: parcelaAmount,
+        amount: i === numParcelas - 1 ? ultimaParcela : parcelaAmount,
         faturaRef,
         parcela: `${String(i+1).padStart(2,'0')}/${String(numParcelas).padStart(2,'0')}`,
         parcelaTotal: numParcelas,
@@ -399,21 +405,20 @@ function saveTransacao(e) {
   } else if (baseTx.recorrente && document.getElementById('f-recorrente').checked) {
     // Recorrente: replicate same transaction for N months
     const meses = parseInt(document.getElementById('f-recorrente-meses').value) || 12;
-    const startDate = new Date(date + 'T12:00:00');
+    const fatInicial = document.getElementById('f-fatura')?.value || '';
     for (let i = 0; i < meses; i++) {
-      const txDate = new Date(startDate.getFullYear(), startDate.getMonth() + i, startDate.getDate());
-      const txDateStr = `${txDate.getFullYear()}-${String(txDate.getMonth()+1).padStart(2,'0')}-${String(txDate.getDate()).padStart(2,'0')}`;
       const tx = {
         ...baseTx,
         id: Date.now().toString() + '_rec_' + i,
         desc,
         amount: amountRaw,
-        date: txDateStr,
+        date: addMesesData(date, i),   // dia 31 vira 28/30 nos meses curtos, sem pular mês
         recorrente: true,
         pago: i === 0 ? baseTx.pago : false
       };
       if (isCredito) {
-        tx.faturaRef = getTxFaturaRef(tx);
+        // Fatura escolhida no campo vale pra 1ª; as demais seguem mês a mês
+        tx.faturaRef = /^\d{4}-\d{2}$/.test(fatInicial) ? ymShift(fatInicial, i) : getTxFaturaRef(tx);
       }
       S.transactions.push(tx);
     }
@@ -459,7 +464,7 @@ function del(id) {
     const ehParcela = !!(t && ((t.parcelaTotal && t.parcelaTotal > 1) || xn));
     if (ehParcela) {
       const desc = (t.desc || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || 'transação';
-      aviso.innerHTML = `⚠️ Esta é a parcela <strong>${xn || '?'}</strong> de um parcelamento: «${desc}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
+      aviso.innerHTML = `⚠️ Esta é a parcela <strong>${escapeHtml(xn || '?')}</strong> de um parcelamento: «${escapeHtml(desc)}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
       aviso.style.display = 'block';
     } else {
       aviso.style.display = 'none';
@@ -501,7 +506,7 @@ function abrirEditModal(id) {
 
   // Populate user select
   const userSel = document.getElementById('ed-user');
-  userSel.innerHTML = `<option value="${S.settings.u1}">${S.settings.u1}</option><option value="${S.settings.u2}">${S.settings.u2}</option>`;
+  userSel.innerHTML = [S.settings.u1, S.settings.u2].map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
   userSel.value = t.user || S.settings.u1;
 
   // Set forma pgto first (this calls onEditTypeChange which rebuilds dropdowns)
@@ -522,7 +527,37 @@ function abrirEditModal(id) {
     setEditCustoTipo(t.custoTipo || autoCustoTipo(t.category));
   }
 
+  _edOriginal = lerFormEdicao();
   document.getElementById('edit-modal').style.display = 'block';
+}
+
+// O que está escrito no formulário de edição agora. Comparado com a leitura feita ao abrir,
+// diz quais campos a pessoa realmente mudou.
+let _edOriginal = null;
+function lerFormEdicao() {
+  const v = id => document.getElementById(id).value;
+  const marcado = id => document.getElementById(id).checked;
+  const tipo = v('ed-type'), isDespesa = tipo === 'despesa';
+  const comFatura = isDespesa && editFormaPgto === 'credito' && document.getElementById('ed-row-fatura').style.display !== 'none';
+  const f = {
+    type: tipo,
+    desc: v('ed-desc').trim(),
+    amount: parseFloat(v('ed-amount')) || 0,
+    date: v('ed-date'),
+    accountId: v('ed-conta'),
+    user: v('ed-user'),
+    category: v('ed-category'),
+    subcategory: isDespesa ? (v('ed-subcategory') || '') : '',
+    notes: v('ed-notes').trim(),
+    pago: isDespesa ? marcado('ed-pago') : true,
+    recorrente: isDespesa ? marcado('ed-recorrente') : false,
+    compartilhada: isDespesa ? marcado('ed-compartilhada') : false,
+    formaPgto: isDespesa ? editFormaPgto : null,
+    custoTipo: isDespesa ? editCustoTipo : null,
+  };
+  // Vale o campo "Fatura" (abre com a gravada; só volta pra sugerida se a data ou o cartão mudarem)
+  if (comFatura && /^\d{4}-\d{2}$/.test(v('ed-fatura'))) f.faturaRef = v('ed-fatura');
+  return f;
 }
 
 function fecharEditModal() {
@@ -551,17 +586,17 @@ function onEditTypeChange() {
     accounts = S.accounts.filter(a => a.accountType !== 'cartao');
   }
   contaSel.innerHTML = accounts.map(a => {
-    const b = BANKS[a.bank];
-    return `<option value="${a.id}">${b ? b.name : a.bank} — ${escapeHtml(a.label)}</option>`;
+    const b = bankOf(a.bank);
+    return `<option value="${a.id}">${escapeHtml(b.name)} — ${escapeHtml(a.label)}</option>`;
   }).join('');
 
   // Populate category select
   const catSel = document.getElementById('ed-category');
   if (tipo === 'despesa') {
-    catSel.innerHTML = Object.keys(getDespesaCats()).map(c => `<option value="${c}">${c}</option>`).join('');
+    catSel.innerHTML = Object.keys(getDespesaCats()).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   } else {
     const catList = tipo === 'investimento' ? getInvestCats() : (getReceitaCats() || []);
-    catSel.innerHTML = catList.map(c => `<option value="${c}">${c}</option>`).join('');
+    catSel.innerHTML = catList.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   }
   onEditCatChange();
   refreshFaturaEdit(true);
@@ -587,7 +622,7 @@ function onEditCatChange() {
   const despCats = getDespesaCats();
   if (tipo === 'despesa' && despCats[cat] && despCats[cat].length) {
     subSel.innerHTML = '<option value="">Sem subcategoria</option>' +
-      despCats[cat].map(s => `<option value="${s}">${s}</option>`).join('');
+      despCats[cat].map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
     subSel.style.display = 'block';
   } else {
     subSel.innerHTML = '<option value="">Sem subcategoria</option>';
@@ -613,35 +648,27 @@ function setEditCustoTipo(tipo) {
 
 function salvarEdicao() {
   const idx = S.transactions.findIndex(t => t.id === editTxId);
-  if (idx < 0) return;
-  const tipo = document.getElementById('ed-type').value;
-  const isDespesa = tipo === 'despesa';
+  if (idx < 0) { toast('Este lançamento foi excluído no outro aparelho.', 5000); fecharEditModal(); return; }
 
-  S.transactions[idx] = {
-    ...S.transactions[idx],
-    type:       tipo,
-    desc:       document.getElementById('ed-desc').value.trim() || S.transactions[idx].desc,
-    amount:     parseFloat(document.getElementById('ed-amount').value) || S.transactions[idx].amount,
-    date:       document.getElementById('ed-date').value || S.transactions[idx].date,
-    accountId:  document.getElementById('ed-conta').value || S.transactions[idx].accountId,
-    user:       document.getElementById('ed-user').value,
-    category:   document.getElementById('ed-category').value,
-    subcategory: isDespesa ? (document.getElementById('ed-subcategory').value || '') : '',
-    notes:      document.getElementById('ed-notes').value.trim(),
-    pago:       isDespesa ? document.getElementById('ed-pago').checked : true,
-    recorrente: isDespesa ? document.getElementById('ed-recorrente').checked : false,
-    compartilhada: isDespesa ? document.getElementById('ed-compartilhada').checked : false,
-    formaPgto:  isDespesa ? editFormaPgto : null,
-    custoTipo:  isDespesa ? editCustoTipo : null,
-    updatedAt:  new Date().toISOString(),
-  };
+  // Grava SÓ o que mudou neste formulário: o resto pode ter sido alterado no outro aparelho
+  // enquanto o modal estava aberto, e reescrever tudo desfaria a mudança dele.
+  const antes = _edOriginal || {}, agora = lerFormEdicao(), mudou = {};
+  Object.keys(agora).forEach(k => { if (agora[k] !== antes[k]) mudou[k] = agora[k]; });
+  ['desc', 'amount', 'date', 'accountId'].forEach(k => { if (k in mudou && !mudou[k]) delete mudou[k]; });   // vazio não apaga
+  if (!Object.keys(mudou).length) { fecharEditModal(); toast('Nada foi alterado'); return; }
 
-  // Fatura: vale o campo "Fatura" (abre com a gravada; só volta pra sugerida se a data ou o
-  // cartão mudarem). Antes recalculava escondido a cada edição e desfazia correções manuais.
-  const et = S.transactions[idx];
-  const fatEd = document.getElementById('ed-fatura')?.value || '';
-  if (et.formaPgto === 'credito' && /^\d{4}-\d{2}$/.test(fatEd) && document.getElementById('ed-row-fatura').style.display !== 'none') {
-    et.faturaRef = fatEd;
+  const velho = S.transactions[idx], stamp = new Date().toISOString();
+  S.transactions[idx] = { ...velho, ...mudou, updatedAt: stamp };
+
+  // Transferência tem dois lados: valor, data, titular e notas acompanham no outro
+  const par = velho.isTransfer && velho.transferId ? S.transactions.find(t => t.transferId === velho.transferId && t.id !== velho.id) : null;
+  if (par) {
+    ['date', 'user', 'notes'].forEach(k => { if (k in mudou && (par[k] || '') === (velho[k] || '')) par[k] = mudou[k]; });
+    if ('amount' in mudou) {
+      const mesmaMoeda = (par.currency || 'BRL') === (velho.currency || 'BRL');
+      par.amount = mesmaMoeda || !velho.amount ? mudou.amount : Math.round(par.amount * (mudou.amount / velho.amount) * 100) / 100;
+    }
+    par.updatedAt = stamp;
   }
 
   save();

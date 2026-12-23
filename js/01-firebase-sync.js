@@ -47,14 +47,87 @@ function applyTheme(mode) {                       // mode: 'light' | 'dark' | 'a
     Chart.defaults.borderColor = cssVar('--chart-grid');
   }
   // re-renderiza a página atual (gráficos precisam redesenhar com as cores novas)
-  const current = document.querySelector('section[id^="page-"]:not([style*="display:none"])');
-  if (current && typeof goto === 'function' && firebaseReady) goto(current.id.replace('page-', ''));
+  if (firebaseReady && typeof goto === 'function') redesenharPagina(paginaAtual());
 }
 function toggleTheme() { applyTheme(currentTheme() === 'dark' ? 'light' : 'dark'); }
+
+// ─── PÁGINA ABERTA ────────────────────────────────────────────────────────────
+// O navegador reescreve o style como "display: none" (com espaço), então seletor de atributo
+// não serve pra saber qual página está aberta: olha o valor de verdade.
+function paginaAtual() {
+  const el = [...document.querySelectorAll('section[id^="page-"]')].find(s => s.style.display !== 'none');
+  return el ? el.id.replace('page-', '') : '';
+}
+// Só telas de leitura. Nova, Chat e Config ficam de fora: redesenhar mexeria no que está sendo digitado.
+function redesenharPagina(page) {
+  if (page === 'dashboard') renderDashboard();
+  else if (page === 'historico') renderHistorico(true);   // true = mantém os lançamentos selecionados
+  else if (page === 'dividas') renderDividas();
+  else if (page === 'investimentos') renderInvestimentos();
+  else if (page === 'leiaaqui') renderLeiaAqui();
+  else if (page === 'mensagens') renderMensagensPanel();
+  else if (page === 'orcamento') renderOrcamento();
+  else if (page === 'categorias') renderCategorias();
+  else if (page === 'vencimentos') renderVencimentos();
+  else if (page === 'contas') renderContas();
+  else if (page === 'graficos') renderGraficos();
+}
+function modalAberto() {
+  return [...document.querySelectorAll('div[id$="-modal"]')].some(d => d.style.display !== 'none' && d.querySelector('#modal-backdrop'));
+}
+function digitandoNaPagina() {
+  const a = document.activeElement;
+  if (!a || !a.closest || !a.closest('section[id^="page-"]')) return false;
+  if (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true;
+  return a.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes(a.type);
+}
+// Mudança vinda do outro aparelho: redesenha já, ou espera a pessoa terminar de digitar / fechar o modal.
+let _redesenhoPendente = false;
+function redesenharQuandoDer() {
+  if (modalAberto() || digitandoNaPagina()) { _redesenhoPendente = true; return; }
+  _redesenhoPendente = false;
+  redesenharPagina(paginaAtual());
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  ['focusout', 'click', 'keyup'].forEach(ev => document.addEventListener(ev, () => {
+    if (_redesenhoPendente) setTimeout(() => { if (_redesenhoPendente && firebaseReady) redesenharQuandoDer(); }, 200);
+  }));
+}
+
+// ─── AVISO DE ALTERAÇÃO NÃO SALVA ─────────────────────────────────────────────
+// Fica na tela até a pessoa fechar. Não reenvia sozinho: quem decide é ela.
+let _falhaNaoVista = false;
+function mostrarAvisoFixo(texto) {
+  let b = document.getElementById('nao-salvo-banner');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'nao-salvo-banner';
+    b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9998;width:max-content;max-width:min(560px,calc(100vw - 32px));display:flex;align-items:center;gap:14px;background:#b91c1c;color:#fff;padding:12px 16px;border-radius:10px;font-size:13px;line-height:1.45;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);';
+    const msg = document.createElement('span');
+    const ok = document.createElement('button');
+    ok.type = 'button'; ok.textContent = 'Entendi';
+    ok.style.cssText = 'flex:none;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;';
+    ok.onclick = () => { b.remove(); if (_falhaNaoVista) { _falhaNaoVista = false; if (_inflight === 0) updateSyncStatus('ok'); } };
+    b.append(msg, ok);
+    document.body.appendChild(b);
+  }
+  b.firstChild.textContent = texto;
+}
+function avisarNaoSalvo(motivo) {
+  _falhaNaoVista = true;
+  mostrarAvisoFixo('A última alteração NÃO foi salva. ' + (motivo || 'O servidor recusou a gravação.') + ' Confira na tela e faça de novo.');
+}
+
+// Fechar a aba com gravação a caminho perderia a alteração: o navegador pergunta antes.
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('beforeunload', e => { if (_inflight > 0) { e.preventDefault(); e.returnValue = ''; } });
+}
 
 function updateSyncStatus(status) {
   const el = document.getElementById('sync-status');
   if (!el) return;
+  if (status === 'ok' && _falhaNaoVista) return;   // não dizer "sincronizado" por cima de uma falha não vista
   const icon = (n, color) => `<svg class="ico-sm" style="stroke:${color};fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:13px;height:13px;vertical-align:-2px;"><use href="#i-${n}"/></svg>`;
   if (status === 'ok') { el.innerHTML = icon('cloud', '#10b981') + ' sincronizado'; el.title = 'Firebase sincronizado'; el.dataset.state = 'ok'; }
   else if (status === 'error') { el.innerHTML = icon('cloud-off', '#e11d48') + ' erro de sync'; el.title = 'Erro de sincronização'; el.dataset.state = 'error'; console.error('SYNC ERROR from:', new Error().stack); }
@@ -73,6 +146,7 @@ let _migrateColls = new Set();  // coleções ainda no formato antigo (array) �
 let _inflight = 0;              // escritas em andamento
 let _pendingSnapshot = null;    // snapshot que chegou durante uma escrita (processa depois)
 let _lastPushFail = 0;          // quando a última escrita falhou (limita retentativa automática)
+let _redesenharSempre = true;   // próximo snapshot redesenha a tela mesmo sem mudança
 let _lastAutoPush = 0;          // última escrita automática do listener (reparo/migração)
 
 // Normaliza como o Firebase armazena: chaves ordenadas, sem null/undefined/vazios.
@@ -111,18 +185,31 @@ function _snapshotToRemote(fbData) {
 
 // Envia pro Firebase SÓ o que mudou em relação a _remote. Se _remote é null (primeiro uso
 // ou falha anterior), grava tudo por id de uma vez.
-function pushToFirebase() {
+// `automatica` = reparo/limpeza do próprio app (falha não gera aviso pra pessoa).
+function pushToFirebase(automatica) {
   if (!db || !firebaseAuthReady || !firebaseReady) return;
   const clean = v => JSON.parse(JSON.stringify(v === undefined ? null : v));
   const full = !_remote;
   const next = full ? {} : _remote;
   const upd = {};
+  const migrando = [..._migrateColls];
+  const desfazer = [];   // se a gravação falhar, _remote volta a dizer o que o servidor realmente tem
+  const trocar = (mapa, chave, valor) => {
+    const antes = mapa[chave];
+    if (valor === undefined) delete mapa[chave]; else mapa[chave] = valor;
+    desfazer.push(() => {
+      if (mapa[chave] !== valor) return;             // outra gravação já mexeu nesta chave
+      if (antes === undefined) delete mapa[chave]; else mapa[chave] = antes;
+    });
+  };
 
   ID_COLLECTIONS.forEach(c => {
     const local = (S[c] || []).filter(it => it && it.id);
     if (full || _migrateColls.has(c) || !next[c]) {
       // Reescreve a chave inteira no formato {id: item}
-      const obj = {}; next[c] = {};
+      const antes = next[c], obj = {}; next[c] = {};
+      const novo = next[c];
+      desfazer.push(() => { if (next[c] === novo) next[c] = antes; });
       local.forEach(it => { obj[String(it.id)] = clean(it); next[c][String(it.id)] = stableStr(it); });
       upd[c] = obj;
       return;
@@ -131,16 +218,16 @@ function pushToFirebase() {
     local.forEach(it => {
       const id = String(it.id); seen.add(id);
       const str = stableStr(it);
-      if (next[c][id] !== str) { upd[c + '/' + id] = clean(it); next[c][id] = str; }
+      if (next[c][id] !== str) { upd[c + '/' + id] = clean(it); trocar(next[c], id, str); }
     });
     Object.keys(next[c]).forEach(id => {
-      if (!seen.has(id)) { upd[c + '/' + id] = null; delete next[c][id]; }
+      if (!seen.has(id)) { upd[c + '/' + id] = null; trocar(next[c], id, undefined); }
     });
   });
 
   KEY_FIELDS.forEach(k => {
     const str = stableStr(S[k]);
-    if (full || next[k] !== str) { upd[k] = clean(S[k]); next[k] = str; }
+    if (full || next[k] !== str) { upd[k] = clean(S[k]); trocar(next, k, str); }
   });
 
   _remote = next;
@@ -150,13 +237,25 @@ function pushToFirebase() {
 
   updateSyncStatus('syncing');
   _inflight++;
-  db.ref('data').update(upd).then(() => {
+  // update() pode falhar NA HORA (exceção: nome com . / # $ [ ]) ou depois (sem permissão).
+  let envio, naHora = false;
+  try { envio = db.ref('data').update(upd); } catch (e) { naHora = true; envio = Promise.reject(e); }
+  envio.then(() => {
     updateSyncStatus('ok');
   }).catch(e => {
-    _remote = null; // próximo save regrava tudo
+    if (_remote === next) {
+      if (full) _remote = null;                      // primeiro uso: continua sem base conhecida
+      else { desfazer.reverse().forEach(f => f()); migrando.forEach(c => _migrateColls.add(c)); }
+    }
     _lastPushFail = Date.now();
+    _redesenharSempre = true;
     console.warn('Firebase save error:', e);
+    if (!automatica && typeof avisarNaoSalvo === 'function') avisarNaoSalvo(naHora ? 'Algum nome tem um caractere que o banco de dados não aceita ( . / # $ [ ] ).' : '');
     updateSyncStatus('error');
+    // Falha na hora não gera snapshot de volta: busca o estado do servidor, senão o item
+    // recusado ficaria na memória e derrubaria também as próximas gravações.
+    const ref = naHora && db.ref('data');
+    if (ref && ref.once) ref.once('value').then(s => { if (_inflight > 0) _pendingSnapshot = s; else _onFirebaseValue(s); }).catch(() => {});
   }).finally(() => {
     _inflight--;
     if (_inflight === 0 && _pendingSnapshot) {
@@ -202,12 +301,15 @@ function initFirebaseSync() {
   // Sem login anônimo: os dados só são baixados após login REAL (e-mail/senha).
   firebase.auth().onAuthStateChanged(user => {
     if (user && !user.isAnonymous) {
+      if (!emailToUserKey(user.email)) { recusarConta(); return; }   // conta que não é do casal
       if (!firebaseAuthReady) {
         firebaseAuthReady = true;
         _startFirebaseListener();
       }
       onAuthenticated(user);
     } else {
+      // Sessão caiu com o app aberto (saiu em outra aba, por exemplo): não deixa dados na tela
+      if (firebaseAuthReady) limparDadosLocais();
       firebaseAuthReady = false;
       firebaseReady = false;
       showLoginScreen();
@@ -215,25 +317,62 @@ function initFirebaseSync() {
   });
 }
 
+let _listenerGen = 0;      // muda a cada login/logout: ouvinte antigo que ainda dispare é ignorado
+let _listenerRef = null;
+function _stopFirebaseListener() {
+  _listenerGen++;
+  if (_listenerRef) { try { _listenerRef.off('value'); } catch (e) {} _listenerRef = null; }
+  _pendingSnapshot = null;
+}
 function _startFirebaseListener() {
-  db.ref('data').on('value', (snapshot) => {
+  _stopFirebaseListener();
+  const gen = _listenerGen;
+  _listenerRef = db.ref('data');
+  _listenerRef.on('value', (snapshot) => {
+    if (gen !== _listenerGen) return;
     // Chegou snapshot no meio de uma escrita nossa: guarda o mais recente e processa
     // quando a escrita terminar (antes era descartado → perdia mudança do outro dispositivo)
     if (_inflight > 0) { _pendingSnapshot = snapshot; return; }
     _onFirebaseValue(snapshot);
   }, (error) => {
+    if (gen !== _listenerGen) return;
     console.error('Firebase listen error:', error.code, error.message);
     updateSyncStatus('error');
   });
 }
 
+// Lançamentos/contas que existiam aqui e vieram AUSENTES do servidor. Não é exclusão normal
+// (essa deixa itens ou tombstones): mantém na tela, avisa e não regrava nada por cima.
+let _colecoesSumidas = [];
+function _dadosReais(c) {   // ignora as contas-padrão criadas pelo próprio app (carimbo de 2020)
+  return (S[c] || []).filter(it => it && it.id && !(c === 'accounts' && String(it.updatedAt || '').startsWith('2020-')));
+}
+// Restaurar backup é a pessoa mandando gravar: aí os itens da coleção sumida voltam pro servidor.
+function liberarColecoesSumidas() {
+  if (!_remote) return;
+  _colecoesSumidas.forEach(c => { _remote[c] = ID_COLLECTIONS.includes(c) ? {} : ''; });
+  _colecoesSumidas = [];
+}
+
+function avisarColecoesSumidas() {
+  mostrarAvisoFixo('Os lançamentos ou contas não vieram do servidor. O que está na tela é a cópia deste aparelho. Exporte um backup em Configurações antes de mexer em qualquer coisa.');
+}
+
 function _onFirebaseValue(snapshot) {
     const fbData = snapshot.val();
+    const remotoAntes = firebaseReady && _remote ? JSON.stringify(_remote) : null;
 
     // Firebase vazio — primeiro uso. Marcar como pronto e enviar dados locais.
+    // Se aqui HÁ dados de verdade, banco vazio é problema, não primeiro uso: não regrava.
     if (!fbData) {
-      _remote = null;
       firebaseReady = true;
+      if (_dadosReais('transactions').length || _dadosReais('accounts').length) {
+        _colecoesSumidas = [...ID_COLLECTIONS, ...KEY_FIELDS];
+        _remote = _snapshotToRemote(S);
+        avisarColecoesSumidas();
+        return;
+      }
+      _remote = null;
       save();
       return;
     }
@@ -242,6 +381,14 @@ function _onFirebaseValue(snapshot) {
     ID_COLLECTIONS.forEach(c => { if (_isLegacyShape(fbData[c])) _migrateColls.add(c); });
     if (_migrateColls.size) console.log('[sync] migrando para formato por id:', [..._migrateColls].join(', '));
     _remote = _snapshotToRemote(fbData);
+    // Se o banco tinha vindo TODO vazio, as outras coleções também seguem protegidas.
+    const vigiadas = _colecoesSumidas.length > 2 ? _colecoesSumidas : ['transactions', 'accounts'];
+    const sumidas = vigiadas.filter(c => !fbData[c] && stableStr(S[c]));
+    sumidas.forEach(c => { _remote[c] = _snapshotToRemote({ [c]: S[c] })[c]; });
+    const avisar = sumidas.some(c => ID_COLLECTIONS.includes(c) && _dadosReais(c).length && !_colecoesSumidas.includes(c));
+    const manter = c => sumidas.includes(c);
+    _colecoesSumidas = sumidas;
+    if (avisar) avisarColecoesSumidas();
 
     // ── FIREBASE É A FONTE DA VERDADE ──
     // Substituir estado local com dados do Firebase (sem merge)
@@ -249,18 +396,20 @@ function _onFirebaseValue(snapshot) {
 
     if (fbData.transactions) S.transactions = fbToArray(fbData.transactions).filter(t => t && t.id && !tombSet.has(t.id));
     if (fbData.accounts)     S.accounts     = fbToArray(fbData.accounts).filter(a => a && a.id && !tombSet.has(a.id));
-    if (fbData.debts)        S.debts        = fbToArray(fbData.debts).filter(d => d && d.id && !tombSet.has(d.id));
-    if (fbData.investments)  S.investments  = fbToArray(fbData.investments).filter(i => i && i.id && !tombSet.has(i.id));
-    if (fbData.deletedIds)   S.deletedIds   = fbToArray(fbData.deletedIds);
+    // Ausente = vazia (o Firebase não guarda coleção vazia). Manter a lista antiga fazia o
+    // último item apagado no outro aparelho voltar na gravação seguinte.
+    if (!manter('debts')) S.debts        = fbToArray(fbData.debts).filter(d => d && d.id && !tombSet.has(d.id));
+    if (!manter('investments')) S.investments  = fbToArray(fbData.investments).filter(i => i && i.id && !tombSet.has(i.id));
+    if (!manter('deletedIds')) S.deletedIds   = fbToArray(fbData.deletedIds);
     if (fbData.settings)     S.settings     = { ...S.settings, ...fbData.settings };
-    if (fbData.budget)       S.budget       = fbData.budget;
-    if (fbData.catOrcGroup)  S.catOrcGroup  = fbData.catOrcGroup;
-    if (fbData.chatHistory)  S.chatHistory  = fbToArray(fbData.chatHistory);
+    if (!manter('budget')) S.budget       = fbData.budget || {};
+    if (!manter('catOrcGroup')) S.catOrcGroup  = fbData.catOrcGroup || {};
+    if (!manter('chatHistory')) S.chatHistory  = fbToArray(fbData.chatHistory);
     if (fbData.customCats)   S.customCats   = normalizeCustomCats(fbData.customCats);
-    if (fbData.acertos)      S.acertos      = fbData.acertos;
-    if (fbData.contasFixas)  S.contasFixas  = fbToArray(fbData.contasFixas);
+    if (!manter('acertos')) S.acertos      = fbData.acertos || {};
+    if (!manter('contasFixas')) S.contasFixas  = fbToArray(fbData.contasFixas);
     if (fbData.customBanks)  { S.customBanks = fbData.customBanks; Object.assign(BANKS, S.customBanks); }
-    if (fbData.loveMessages) S.loveMessages = fbToArray(fbData.loveMessages).filter(m => m && (!m.id || !tombSet.has(m.id)));
+    if (!manter('loveMessages')) S.loveMessages = fbToArray(fbData.loveMessages).filter(m => m && (!m.id || !tombSet.has(m.id)));
 
     // ── REPAROS (rodam SEMPRE, sem flags one-time) ──
     let needsRepair = false;
@@ -349,29 +498,22 @@ function _onFirebaseValue(snapshot) {
     const autoPushOk = now - _lastPushFail > 60000 && now - _lastAutoPush > 10000;
     if ((needsRepair || txRepaired || tombsRemoved || _migrateColls.size) && autoPushOk) {
       _lastAutoPush = now;
-      pushToFirebase();
+      pushToFirebase(true);
     }
 
     // Cachear no localStorage (backup offline)
-    localStorage.setItem('fincasal_v2', JSON.stringify(S));
+    gravarCache();
 
     // Update header
     document.getElementById('header-users').textContent = `${S.settings.u1} & ${S.settings.u2}`;
 
     // Re-render só se logado
     if (sessionStorage.getItem('fincasal_auth')) {
-      const current = document.querySelector('section[id^="page-"]:not([style*="display:none"])');
-      if (current) {
-        const page = current.id.replace('page-', '');
-        if (page === 'dashboard') renderDashboard();
-        else if (page === 'historico') renderHistorico();
-        else if (page === 'dividas') renderDividas();
-        else if (page === 'investimentos') renderInvestimentos();
-        else if (page === 'leiaaqui') renderLeiaAqui();
-        else if (page === 'mensagens') renderMensagensPanel();
-        else if (page === 'orcamento') renderOrcamento();
-        else if (page === 'categorias') renderCategorias();
-      }
+      // Eco da própria gravação não muda nada na tela: só redesenha se veio novidade.
+      const mudou = _redesenharSempre || remotoAntes !== JSON.stringify(_remote);
+      _redesenharSempre = false;
+      if (typeof onDadosAtualizados === 'function') onDadosAtualizados();
+      if (mudou || paginaAtual() === 'dashboard') redesenharQuandoDer();
       updateLeiaAquiVisibility();
     }
 

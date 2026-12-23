@@ -58,7 +58,7 @@ function renderCategorias() {
     subAdd.style.display = 'block';
     const despCats = cats.despesa;
     const parentSel = document.getElementById('cat-sub-parent');
-    parentSel.innerHTML = Object.keys(despCats).map(c => `<option value="${c}">${c}</option>`).join('');
+    parentSel.innerHTML = Object.keys(despCats).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
     for (const [cat, subs] of Object.entries(despCats)) {
       const grupo = (S.catOrcGroup || {})[cat] || '';
@@ -67,22 +67,22 @@ function renderCategorias() {
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div style="display:flex;align-items:center;gap:10px;">
             <span style="color:#e11d48;font-size:10px;">●</span>
-            <input type="text" value="${escapeHtml(cat)}" onchange="renameCatDespesa('${cat}',this.value)"
+            <input type="text" value="${escapeHtml(cat)}" data-cat="${escapeHtml(cat)}" onchange="renameCatDespesa(this.dataset.cat,this.value)"
               style="border:none;font-size:14px;font-weight:700;color:var(--text);background:transparent;padding:0;outline:none;width:160px;">
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <select onchange="setCatOrcGroup('${cat}',this.value)" style="padding:4px 8px;border:1.5px solid ${grupoColor};border-radius:8px;font-size:11px;font-weight:600;color:${grupoColor};background:var(--surface);cursor:pointer;outline:none;">
+            <select data-cat="${escapeHtml(cat)}" onchange="setCatOrcGroup(this.dataset.cat,this.value)" style="padding:4px 8px;border:1.5px solid ${grupoColor};border-radius:8px;font-size:11px;font-weight:600;color:${grupoColor};background:var(--surface);cursor:pointer;outline:none;">
               <option value="" ${!grupo ? 'selected' : ''} style="color:var(--muted);">Sem grupo</option>
               <option value="essencial" ${grupo === 'essencial' ? 'selected' : ''} style="color:#10b981;">Essencial</option>
               <option value="estilo" ${grupo === 'estilo' ? 'selected' : ''} style="color:#3b82f6;">Estilo de Vida</option>
             </select>
-            <button onclick="deleteCatDespesa('${cat}')" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+            <button data-cat="${escapeHtml(cat)}" onclick="deleteCatDespesa(this.dataset.cat)" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
           </div>
         </div>
         ${subs.length ? `<div style="margin-top:8px;padding-left:20px;display:flex;flex-wrap:wrap;gap:6px;">
           ${subs.map(s => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--text-2);">
-            ${s}
-            <button onclick="deleteSubcat('${cat}','${s}')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 0 0 4px;" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+            ${escapeHtml(s)}
+            <button data-cat="${escapeHtml(cat)}" data-sub="${escapeHtml(s)}" onclick="deleteSubcat(this.dataset.cat,this.dataset.sub)" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 0 0 4px;" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
           </span>`).join('')}
         </div>` : ''}
       </div>`;
@@ -110,9 +110,18 @@ function renderCategorias() {
   list.innerHTML = html;
 }
 
+// O Firebase não aceita estes caracteres em nome de chave, e categoria de despesa é chave.
+// Devolve true (e avisa) quando o nome não serve.
+function nomeCategoriaInvalido(nome) {
+  if (!/[.#$/\[\]\u0000-\u001f\u007f]/.test(nome)) return false;
+  toast('❌ Nome de categoria não pode ter . / # $ [ ] — use "e" ou "-" no lugar', 5000);
+  return true;
+}
+
 function addCategory() {
   const name = document.getElementById('cat-new-name').value.trim();
   if (!name) return toast('❌ Informe o nome da categoria');
+  if (catTab === 'despesa' && nomeCategoriaInvalido(name)) return;
   const cats = getCats();
   if (catTab === 'despesa') {
     if (cats.despesa[name]) return toast('❌ Categoria já existe');
@@ -145,6 +154,7 @@ function addSubcategory() {
 function renameCatDespesa(oldName, newName) {
   newName = newName.trim();
   if (!newName || oldName === newName) return;
+  if (nomeCategoriaInvalido(newName)) { renderCategorias(); return; }
   const cats = getCats();
   const merge = !!cats.despesa[newName];
   if (merge && !confirm(`"${newName}" já existe. Juntar "${oldName}" dentro dela (subcategorias e lançamentos)?`)) { renderCategorias(); return; }
@@ -160,6 +170,16 @@ function renameCatDespesa(oldName, newName) {
   }
   const now = new Date().toISOString();
   S.transactions.forEach(t => { if (t.type === 'despesa' && t.category === oldName) { t.category = newName; t.updatedAt = now; } });
+  // Meta e grupo do orçamento acompanham o nome. Juntando duas categorias, vale o que o destino já tem.
+  const grupos = S.catOrcGroup || {};
+  if (grupos[oldName]) { if (!grupos[newName]) grupos[newName] = grupos[oldName]; delete grupos[oldName]; }
+  const fimVelho = chaveOrcamento(oldName), fimNovo = chaveOrcamento(newName);
+  Object.keys(S.budget || {}).forEach(k => {
+    if (!/^\d{4}-\d{2}-/.test(k) || k.slice(8) !== fimVelho) return;
+    const novo = k.slice(0, 8) + fimNovo;
+    if (!(S.budget[novo] > 0)) S.budget[novo] = S.budget[k];
+    delete S.budget[k];
+  });
   save(); toast(merge ? '✅ Categorias unidas!' : '✅ Categoria renomeada!'); renderCategorias();
 }
 
@@ -239,6 +259,7 @@ function moverCatSemCadastro(i) {
 function cadastrarCatSemCadastro(i) {
   const g = _semCadastro[i];
   if (!g || !g.cat) return;
+  if (!getCats().despesa[g.cat] && nomeCategoriaInvalido(g.cat)) return;
   const cats = getCats();
   if (!cats.despesa[g.cat]) cats.despesa[g.cat] = [];
   if (g.sub && !cats.despesa[g.cat].includes(g.sub)) cats.despesa[g.cat].push(g.sub);
@@ -288,7 +309,10 @@ const ORC_GROUPS = {
   }
 };
 
-function getBudgetKey(ano, mes, cat) { return `${ano}-${String(mes+1).padStart(2,'0')}-${cat}`; }
+// "Ações / FIIs" tem barra, que o Firebase recusa em chave: troca só na chave, o rótulo não muda.
+// Nome sem caractere proibido dá a mesma chave de sempre (metas já gravadas continuam valendo).
+function chaveOrcamento(cat) { return String(cat).replace(/[.#$/\[\]]/g, '_'); }
+function getBudgetKey(ano, mes, cat) { return `${ano}-${String(mes+1).padStart(2,'0')}-${chaveOrcamento(cat)}`; }
 
 function setCatOrcGroup(cat, grupo) {
   if (!S.catOrcGroup) S.catOrcGroup = {};
@@ -348,7 +372,7 @@ function renderOrcamento() {
   let totalAnual = 0;
   recMeses.innerHTML = MESES.map((m, i) => {
     const ym = `${orcAno}-${String(i+1).padStart(2,'0')}`;
-    const rec = S.transactions.filter(t => t.type === 'receita' && t.date.startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+    const rec = S.transactions.filter(t => t.type === 'receita' && !t.isTransfer && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
     totalAnual += rec;
     const isActive = i === orcMes;
     return `<div onclick="orcMes=${i};renderOrcamento()" style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;${isActive ? 'background:var(--tint-indigo);color:#4f46e5;font-weight:700;' : 'color:var(--text-3);'}transition:background 0.15s;" onmouseover="this.style.background='${isActive?'var(--tint-indigo)':'var(--bg)'}'" onmouseout="this.style.background='${isActive?'var(--tint-indigo)':'transparent'}'">
@@ -360,7 +384,7 @@ function renderOrcamento() {
 
   // Calculate month's receita for %
   const ym = `${orcAno}-${String(orcMes+1).padStart(2,'0')}`;
-  const receitaMes = S.transactions.filter(t => t.type === 'receita' && t.date.startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+  const receitaMes = S.transactions.filter(t => t.type === 'receita' && !t.isTransfer && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
 
   // Build table
   const tbody = document.getElementById('orc-tbody');
@@ -413,7 +437,7 @@ function renderOrcamento() {
           }
         }
       } else {
-        realizado = S.transactions.filter(t => t.type === 'despesa' && t.category === cat && t.date.startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+        realizado = S.transactions.filter(t => t.type === 'despesa' && t.category === cat && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
       }
 
       groupPlanejado += planejado;
@@ -429,7 +453,7 @@ function renderOrcamento() {
         </td>
         <td style="padding:10px 16px;text-align:right;">
           <input type="number" value="${planejado || ''}" placeholder="R$ 0" min="0" step="0.01"
-            onchange="setBudget('${cat}', this.value)"
+            data-cat="${escapeHtml(cat)}" onchange="setBudget(this.dataset.cat, this.value)"
             style="width:90px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;text-align:right;color:var(--text-2);">
         </td>
         <td style="padding:10px 16px;text-align:right;font-weight:600;color:${realizado > 0 ? 'var(--text)' : 'var(--border-2)'};">${brl(realizado)}</td>
@@ -478,7 +502,9 @@ function renderGraficos() {
   const periodo = document.getElementById('graf-periodo').value;
   const [start] = getDateRange(periodo);
   const startStr = start ? `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-01` : null;
-  const noPeriodo = t => !startStr || (t.date || '') >= startStr;
+  // Vai até o fim do mês atual, como as barras: parcelas futuras já lançadas não são gasto do período
+  const fimStr = hojeLocal().slice(0, 7) + '-31';
+  const noPeriodo = t => (!startStr || (t.date || '') >= startStr) && (t.date || '') <= fimStr;
   // Despesa "real": exclui transferências, pagamento de fatura e itens que não contam
   const despReal = S.transactions.filter(t => noPeriodo(t) && t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t));
 
@@ -525,7 +551,7 @@ function renderBarG(periodo) {
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     labels.push(MESES[d.getMonth()]);
-    const tx=S.transactions.filter(t=>t.date.startsWith(k));
+    const tx=S.transactions.filter(t=>(t.date || '').startsWith(k));
     recs.push(tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0));
     desps.push(tx.filter(t=>t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t)).reduce((s,t)=>s+amountBrl(t),0));
     invs.push(tx.filter(t=>t.type==='investimento').reduce((s,t)=>s+amountBrl(t),0));
@@ -555,7 +581,7 @@ function renderLineG(periodo) {
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     labels.push(MESES[d.getMonth()]);
-    const tx=S.transactions.filter(t=>t.date.startsWith(k));
+    const tx=S.transactions.filter(t=>(t.date || '').startsWith(k));
     acum += tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0)
            - tx.filter(t=>t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t)).reduce((s,t)=>s+amountBrl(t),0);
     saldos.push(acum);

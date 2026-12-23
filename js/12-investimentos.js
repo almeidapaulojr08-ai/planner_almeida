@@ -23,12 +23,12 @@ function renderInvestimentos() {
   const titSel = document.getElementById('inv-titular-filter');
   if (titSel && titSel.options.length <= 1) {
     titSel.innerHTML = `<option value="">Todos Titulares</option>
-      <option value="${S.settings.u1}">${S.settings.u1}</option>
-      <option value="${S.settings.u2}">${S.settings.u2}</option>`;
+      <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
+      <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
   }
 
   let invs = S.investments.filter(inv => {
-    if (search && !inv.desc.toLowerCase().includes(search) && !(BANKS[inv.bank]?.name||'').toLowerCase().includes(search)) return false;
+    if (search && !(inv.desc || '').toLowerCase().includes(search) && !(BANKS[inv.bank]?.name||'').toLowerCase().includes(search)) return false;
     if (tipoFilter && inv.tipo !== tipoFilter) return false;
     if (titFilter && inv.titular !== titFilter) return false;
     return true;
@@ -200,7 +200,7 @@ function renderInvestimentos() {
           <div style="display:flex;gap:12px;flex-wrap:wrap;">
             <span style="font-size:11px;color:var(--text-3);">Aporte mensal: <strong>${brl(aporteMensal)}</strong></span>
             <span style="font-size:11px;color:var(--text-3);">Meses investidos: <strong>${mesesInv}</strong></span>
-            ${inv.prevRent12m ? '<span style="font-size:11px;color:var(--text-3);">Rent. 12m: <strong>' + inv.prevRent12m + '%</strong></span>' : ''}
+            ${inv.prevRent12m ? '<span style="font-size:11px;color:var(--text-3);">Rent. 12m: <strong>' + escapeHtml(inv.prevRent12m) + '%</strong></span>' : ''}
           </div>
         </div>`;
     }
@@ -262,7 +262,7 @@ function renderInvestimentos() {
     }
 
     // Objetivo
-    let objHtml = inv.objetivo ? `<span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">${inv.objetivo}</span>` : '';
+    let objHtml = inv.objetivo ? `<span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">${escapeHtml(inv.objetivo)}</span>` : '';
 
     // Histórico de rendimentos
     const nRend = (inv.rendimentos || []).length;
@@ -278,7 +278,7 @@ function renderInvestimentos() {
             <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;background:${tp.bg};color:${tp.color};">${tp.label}</span>
             ${objHtml}
           </div>
-          <p style="font-size:13px;color:var(--text-3);margin-top:2px;">${bank.name}${inv.titular ? ' · ' + inv.titular : ''}</p>
+          <p style="font-size:13px;color:var(--text-3);margin-top:2px;">${escapeHtml(bank.name)}${inv.titular ? ' · ' + escapeHtml(inv.titular) : ''}</p>
         </div>
         <div style="text-align:right;">
           <span style="font-size:12px;color:var(--muted);">${nRend} rendimento${nRend !== 1 ? 's' : ''}</span>
@@ -396,10 +396,10 @@ function abrirNovoInvestModal(editId) {
   document.getElementById('invest-modal-title').textContent = editId ? 'Editar Investimento' : 'Novo Investimento';
 
   const bankSel = document.getElementById('inv-banco');
-  bankSel.innerHTML = '<option value="">Nenhum</option>' + Object.entries(BANKS).map(([k,v]) => `<option value="${k}">${v.name}</option>`).join('');
+  bankSel.innerHTML = '<option value="">Nenhum</option>' + Object.entries(BANKS).map(([k,v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.name)}</option>`).join('');
 
   const titSel = document.getElementById('inv-titular');
-  titSel.innerHTML = `<option value="${S.settings.u1}">${S.settings.u1}</option><option value="${S.settings.u2}">${S.settings.u2}</option>`;
+  titSel.innerHTML = `<option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option><option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
 
   if (editId) {
     const inv = S.investments.find(x => x.id === editId);
@@ -452,7 +452,7 @@ function abrirNovoInvestModal(editId) {
     document.getElementById('inv-rendimento-pct').value = '';
     document.getElementById('inv-indice').value = 'cdi';
     document.getElementById('inv-objetivo').value = '';
-    document.getElementById('inv-data-inicio').value = new Date().toISOString().slice(0,10);
+    document.getElementById('inv-data-inicio').value = hojeLocal();
     document.getElementById('inv-notas').value = '';
     // Cripto fields
     document.getElementById('inv-cripto-usd').value = '';
@@ -528,7 +528,7 @@ function salvarInvest() {
         criptoPrecoAtual: criptoPrecoAtual,
         compras: [{
           id: 'cc_' + Date.now(),
-          data: dataInicio || new Date().toISOString().slice(0,10),
+          data: dataInicio || hojeLocal(),
           usd: criptoUSD,
           tokens: criptoTokens,
           ptax: criptoPtax || 5.0,
@@ -612,7 +612,7 @@ function migrarCriptoCompras(inv) {
   if (inv.criptoUSD && inv.criptoTokens) {
     inv.compras = [{
       id: 'cc_' + Date.now(),
-      data: inv.dataInicio || new Date().toISOString().slice(0,10),
+      data: inv.dataInicio || hojeLocal(),
       usd: inv.criptoUSD,
       tokens: inv.criptoTokens,
       ptax: inv.criptoPtaxCompra || 5.0,
@@ -647,7 +647,7 @@ function abrirCompraCriptoModal(id) {
   document.getElementById('cc-usd').value = '';
   document.getElementById('cc-tokens').value = '';
   document.getElementById('cc-ptax').value = S.settings.usdRate ? S.settings.usdRate.toFixed(2) : '';
-  document.getElementById('cc-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('cc-data').value = hojeLocal();
   document.getElementById('cc-obs').value = '';
 
   const nCompras = (inv.compras || []).length;
@@ -743,7 +743,7 @@ function verComprasCripto(id) {
     </div>
   `;
 
-  document.getElementById('amort-thead').innerHTML = `
+  cabecalhoAmort(`
     <tr style="background:var(--bg);">
       <th style="padding:10px 12px;text-align:left;font-size:12px;">Data</th>
       <th style="padding:10px 12px;text-align:right;font-size:12px;">USD</th>
@@ -751,7 +751,7 @@ function verComprasCripto(id) {
       <th style="padding:10px 12px;text-align:right;font-size:12px;">PTAX</th>
       <th style="padding:10px 12px;text-align:right;font-size:12px;">BRL</th>
       <th style="padding:10px 12px;text-align:center;font-size:12px;"></th>
-    </tr>`;
+    </tr>`);
 
   document.getElementById('amort-tbody').innerHTML = rows;
   document.getElementById('amort-tfoot').innerHTML = `
@@ -797,7 +797,7 @@ function abrirRendimentoModal(id) {
   document.getElementById('rend-invest-id').value = id;
   document.getElementById('rend-valor').value = inv.retornoMensal || '';
   document.getElementById('rend-moeda').value = inv.moedaRetorno || 'BRL';
-  document.getElementById('rend-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('rend-data').value = hojeLocal();
   document.getElementById('rend-pct').value = '';
   document.getElementById('rend-obs').value = '';
 
@@ -856,7 +856,7 @@ function abrirAporteModal(id) {
   document.getElementById('aporte-modal').style.display = 'block';
   document.getElementById('aporte-invest-id').value = id;
   document.getElementById('aporte-valor').value = inv.prevAporteMensal || '';
-  document.getElementById('aporte-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('aporte-data').value = hojeLocal();
   document.getElementById('aporte-valor-atual').value = '';
   document.getElementById('aporte-obs').value = '';
 
@@ -947,7 +947,7 @@ function abrirAtualizarSaldoModal(id) {
   document.getElementById('atualizar-saldo-modal').style.display = 'block';
   document.getElementById('atsaldo-invest-id').value = id;
   document.getElementById('atsaldo-valor').value = '';
-  document.getElementById('atsaldo-data').value = new Date().toISOString().slice(0,10);
+  document.getElementById('atsaldo-data').value = hojeLocal();
   document.getElementById('atsaldo-diff').style.display = 'none';
 
   const valorAtual = calcValorAtual(inv);
@@ -1024,6 +1024,15 @@ function confirmarAtualizarSaldo() {
   }
 }
 
+// O mesmo modal mostra tabela de dívida, compras de cripto e rendimentos. Cada tela diz o seu
+// cabeçalho; sem argumento volta o original do index.html (antes o de cripto ficava preso).
+let _cabecalhoAmortPadrao = null;
+function cabecalhoAmort(html) {
+  const th = document.getElementById('amort-thead');
+  if (_cabecalhoAmortPadrao === null) _cabecalhoAmortPadrao = th.innerHTML;
+  th.innerHTML = html || _cabecalhoAmortPadrao;
+}
+
 function verRendimentos(id) {
   const inv = S.investments.find(x => x.id === id);
   if (!inv || !(inv.rendimentos || []).length) {
@@ -1044,7 +1053,7 @@ function verRendimentos(id) {
     return `<tr style="border-bottom:1px solid var(--surface-2);">
       <td style="padding:8px 12px;">${fmtDate(r.data)}</td>
       <td style="padding:8px 12px;text-align:right;font-weight:600;color:${valColor};">${brl(valorBRL)}${moedaInfo}</td>
-      <td style="padding:8px 12px;color:var(--text-3);font-size:12px;">${tagHtml}${pctInfo} ${r.obs || '-'}</td>
+      <td style="padding:8px 12px;color:var(--text-3);font-size:12px;">${tagHtml}${pctInfo} ${escapeHtml(r.obs || '-')}</td>
     </tr>`;
   }).join('');
 
@@ -1071,6 +1080,12 @@ function verRendimentos(id) {
     </div>
   `;
 
+  cabecalhoAmort(`
+    <tr style="background:var(--bg);">
+      <th style="padding:10px 12px;text-align:left;font-size:12px;">Data</th>
+      <th style="padding:10px 12px;text-align:right;font-size:12px;">Valor</th>
+      <th style="padding:10px 12px;text-align:left;font-size:12px;">Observação</th>
+    </tr>`);
   document.getElementById('amort-tbody').innerHTML = rows;
   document.getElementById('amort-tfoot').innerHTML = `
     <tr style="border-top:2px solid var(--border);background:var(--bg);font-weight:800;">
@@ -1093,17 +1108,13 @@ function setCatChartMode(mode) {
 
 function renderCatStackedChart() {
   const yearSel = document.getElementById('cat-ch-year');
-  if (!yearSel.options.length) {
-    const years = new Set();
-    S.transactions.forEach(t => years.add(parseInt(t.date.substring(0,4))));
-    years.add(new Date().getFullYear());
-    [...years].sort((a,b) => b-a).forEach(y => {
-      const o = document.createElement('option');
-      o.value = y; o.textContent = y;
-      yearSel.appendChild(o);
-    });
-    yearSel.value = new Date().getFullYear();
-  }
+  // Refaz a lista sempre (mantendo o ano escolhido): os dados podem chegar depois da 1ª abertura
+  const years = new Set([new Date().getFullYear()]);
+  S.transactions.forEach(t => { const y = parseInt((t.date || '').substring(0,4)); if (y >= 2000 && y <= 2100) years.add(y); });
+  const anoEscolhido = parseInt(yearSel.value) || new Date().getFullYear();
+  years.add(anoEscolhido);
+  yearSel.innerHTML = [...years].sort((a,b) => b-a).map(y => `<option value="${y}">${y}</option>`).join('');
+  yearSel.value = anoEscolhido;
 
   const year = parseInt(yearSel.value);
   const txs = txByTitular(S.transactions).filter(t => {
@@ -1111,7 +1122,7 @@ function renderCatStackedChart() {
     if (t.type !== catChartMode) return false;
     if (catChartMode === 'despesa' && t.formaPgto === 'credito') return false;
     if (isExcludedFromChart(t)) return false;
-    return t.date.startsWith(String(year));
+    return (t.date || '').startsWith(String(year));
   });
 
   // Group by category and month

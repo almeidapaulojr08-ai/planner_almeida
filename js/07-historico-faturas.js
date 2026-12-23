@@ -37,8 +37,8 @@ function initHistFiltros() {
   const titSel = document.getElementById('fil-titular');
   const prevTit = titSel.value;
   titSel.innerHTML = `<option value="">Todos Titulares</option>
-    <option value="${S.settings.u1}">${S.settings.u1}</option>
-    <option value="${S.settings.u2}">${S.settings.u2}</option>`;
+    <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
+    <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
   if (prevTit) titSel.value = prevTit;
 
   // Conta filter (filtrada pelo titular selecionado)
@@ -55,9 +55,9 @@ function refreshHistContaFilter() {
   const filtered = titular ? S.accounts.filter(a => a.owner === titular) : S.accounts;
   contaSel.innerHTML = '<option value="">Todas Contas</option>' +
     filtered.map(a => {
-      const b = BANKS[a.bank];
+      const b = bankOf(a.bank);
       const icon = a.accountType === 'cartao' ? 'Cartão' : 'Conta';
-      return `<option value="${a.id}">${icon} · ${b ? b.name : a.bank} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
+      return `<option value="${a.id}">${icon} · ${escapeHtml(b.name)} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
     }).join('');
   if (prevConta && filtered.some(a => a.id === prevConta)) contaSel.value = prevConta;
 }
@@ -80,7 +80,7 @@ function refreshHistSubcatFilter() {
   });
   const sortedSubs = [...allSubs].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   subSel.innerHTML = '<option value="">Todas Subcategorias</option>' +
-    sortedSubs.map(s => `<option value="${s}">${s}</option>`).join('');
+    sortedSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
   if (prevSub && allSubs.has(prevSub)) subSel.value = prevSub;
 }
 
@@ -97,7 +97,7 @@ function refreshHistCatFilter() {
   });
   const sortedCats = [...allCats].sort((a, b) => a.localeCompare(b, 'pt-BR'));
   catSel.innerHTML = '<option value="">Todas Categorias</option>' +
-    sortedCats.map(c => `<option value="${c}">${c}</option>`).join('');
+    sortedCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
   if (prevCat && allCats.has(prevCat)) catSel.value = prevCat;
   else catSel.value = '';
   refreshHistSubcatFilter();
@@ -152,17 +152,17 @@ function getFilteredTxs() {
     if (dataAte) txs = txs.filter(t => t.date <= dataAte);
   } else {
     // Year filter
-    txs = txs.filter(t => t.date.startsWith(String(histAno)));
+    txs = txs.filter(t => (t.date || '').startsWith(String(histAno)));
     // Month filter
     if (histMesSel !== null) {
       const ym = `${histAno}-${String(histMesSel+1).padStart(2,'0')}`;
-      txs = txs.filter(t => t.date.startsWith(ym));
+      txs = txs.filter(t => (t.date || '').startsWith(ym));
     }
   }
 
   const custo    = document.getElementById('fil-custo')?.value || '';
 
-  if (search)    txs = txs.filter(t => t.desc.toLowerCase().includes(search) || t.category.toLowerCase().includes(search) || (t.subcategory||'').toLowerCase().includes(search));
+  if (search)    txs = txs.filter(t => (t.desc||'').toLowerCase().includes(search) || (t.category||'').toLowerCase().includes(search) || (t.subcategory||'').toLowerCase().includes(search));
   if (tipo === 'transferencia') {
     txs = txs.filter(t => t.isTransfer);
   } else if (tipo) {
@@ -194,13 +194,16 @@ function limparFiltroData() {
   renderHistorico();
 }
 
-function renderHistorico() {
+// manterSelecao === true: redesenho por mudança vinda do outro aparelho, não desmarca o que
+// a pessoa já selecionou (só o que saiu da lista).
+function renderHistorico(manterSelecao) {
   initHistFiltros();
-  selectedTxIds.clear();
-  const chk = document.getElementById('hist-select-all');
-  if (chk) chk.checked = false;
-  document.getElementById('hist-bulk-delete').style.display = 'none';
-  document.getElementById('hist-bulk-pago').style.display = 'none';
+  const manter = manterSelecao === true && selectedTxIds.size > 0;
+  if (!manter) {
+    selectedTxIds.clear();
+    const chk = document.getElementById('hist-select-all');
+    if (chk) chk.checked = false;
+  }
 
   // Update pills
   const pillsEl = document.getElementById('fil-meses-pills');
@@ -210,12 +213,18 @@ function renderHistorico() {
   document.getElementById('fil-periodo-all').className = 'tf-btn' + (histMesSel === null ? ' tf-active' : '');
 
   const txs = getFilteredTxs();
+  if (manter) {
+    const naLista = new Set(txs.map(t => t.id));
+    [...selectedTxIds].forEach(id => { if (!naLista.has(id)) selectedTxIds.delete(id); });
+  }
+  document.getElementById('hist-bulk-delete').style.display = selectedTxIds.size ? 'inline-block' : 'none';
+  document.getElementById('hist-bulk-pago').style.display = selectedTxIds.size ? 'inline-block' : 'none';
   const empty = document.getElementById('hist-empty');
   const cards = document.getElementById('hist-cards');
 
   // Summary cards (exclui transferências — não são despesa/receita real)
   const rec  = txs.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
-  const desp = txs.filter(t=>t.type==='despesa' && !t.isTransfer && !isPgtoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
+  const desp = txs.filter(t=>t.type==='despesa' && !t.isTransfer && !isPgtoFatura(t) && !isParcelamentoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
   const pend = txs.filter(t=>t.type==='despesa' && t.pago===false && !t.isTransfer && !isPgtoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
   const inv  = txs.filter(t=>t.type==='investimento').reduce((s,t)=>s+amountBrl(t),0);
   document.getElementById('hist-sum-rec').textContent  = brl(rec);
@@ -242,15 +251,15 @@ function renderHistorico() {
   cards.innerHTML = txs.map(t => {
     const s = t.isTransfer ? TRANSFER_CFG : TYPE_CFG[t.type];
     const acc = S.accounts.find(a => a.id === t.accountId);
-    const bankName = acc ? (BANKS[acc.bank]?.name || acc.bank) : '';
+    const bankName = acc ? escapeHtml(bankOf(acc.bank).name) : '';
     const bankIcon = acc ? (acc.accountType === 'cartao' ? '<svg class="ico-sm"><use href="#i-dividas"/></svg>' : '<svg class="ico-sm"><use href="#i-contas"/></svg>') : '';
-    const catLabel = t.category + (t.subcategory ? ' › ' + t.subcategory : '');
+    const catLabel = escapeHtml((t.category || '') + (t.subcategory ? ' › ' + t.subcategory : ''));
     const pagoTag = t.type === 'despesa'
       ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${t.pago===false?'var(--tint-amber)':'var(--tint-green)'};color:${t.pago===false?'var(--on-amber)':'var(--on-green)'};margin-left:6px;">${t.pago===false?'Pendente':'Paga'}</span>`
       : '';
 
     return `<div class="tx-card">
-      <input type="checkbox" data-txid="${t.id}" onchange="onTxSelect(this)" style="width:15px;height:15px;accent-color:#4f46e5;flex-shrink:0;">
+      <input type="checkbox" data-txid="${t.id}"${selectedTxIds.has(t.id) ? ' checked' : ''} onchange="onTxSelect(this)" style="width:15px;height:15px;accent-color:#4f46e5;flex-shrink:0;">
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
           <span style="font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(t.desc)}</span>
@@ -262,7 +271,7 @@ function renderHistorico() {
           <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${s.badgeBg};color:${s.badgeTxt};">${s.label}</span>
           <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--surface-2);color:var(--text-2);">${catLabel}</span>
           ${t.formaPgto ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg);color:var(--muted);">${t.formaPgto==='credito'?'Crédito':'Débito'}</span>` : ''}
-          ${t.parcela ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">${t.parcela}</span>` : ''}
+          ${t.parcela ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">${escapeHtml(t.parcela)}</span>` : ''}
           ${t.custoTipo ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${t.custoTipo==='fixo'?'var(--tint-indigo)':'#fff7ed'};color:${t.custoTipo==='fixo'?'#4f46e5':'#c2410c'};">${t.custoTipo==='fixo'?'Fixo':'Variável'}</span>` : ''}
           ${t.recorrente ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-green);color:#15803d;">Recorrente</span>` : ''}
           ${t.compartilhada ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-pink);color:#be185d;" title="Dividida 50/50 no acerto do mês">Casal</span>` : ''}
@@ -302,9 +311,15 @@ function bulkDelete() {
   if (!selectedTxIds.size) return;
   const parcelasSel = S.transactions.filter(t => selectedTxIds.has(t.id) && ((t.parcelaTotal && t.parcelaTotal > 1) || (t.parcela && /\d+\/\d+/.test(t.parcela)) || (t.desc && /\(\d+\/\d+\)/.test(t.desc)))).length;
   const avisoParc = parcelasSel > 0 ? `\n\n⚠️ Inclui ${parcelasSel} parcela(s) de parcelamentos.` : '';
-  if (!confirm(`Excluir ${selectedTxIds.size} transações selecionadas?${avisoParc}`)) return;
-  selectedTxIds.forEach(id => S.deletedIds.push({id, collection: 'transactions', deletedAt: new Date().toISOString()}));
-  S.transactions = S.transactions.filter(t => !selectedTxIds.has(t.id));
+  // Transferência são dois lançamentos: apagar só um lado criaria ou sumiria com dinheiro no saldo
+  const tfs = new Set(S.transactions.filter(t => selectedTxIds.has(t.id) && t.isTransfer && t.transferId).map(t => t.transferId));
+  const ids = new Set(selectedTxIds);
+  S.transactions.forEach(t => { if (t.transferId && tfs.has(t.transferId)) ids.add(t.id); });
+  const pares = ids.size - selectedTxIds.size;
+  const avisoPar = pares > 0 ? `\n\nInclui ${pares} lançamento(s) do outro lado de transferências.` : '';
+  if (!confirm(`Excluir ${selectedTxIds.size} transações selecionadas?${avisoParc}${avisoPar}`)) return;
+  ids.forEach(id => S.deletedIds.push({id, collection: 'transactions', deletedAt: new Date().toISOString()}));
+  S.transactions = S.transactions.filter(t => !ids.has(t.id));
   selectedTxIds.clear();
   save();
   renderHistorico();
@@ -342,8 +357,8 @@ function abrirFaturaModal() {
   // Titular filter
   const titSel = document.getElementById('fat-titular');
   titSel.innerHTML = `<option value="">Todos Titulares</option>
-    <option value="${S.settings.u1}">${S.settings.u1}</option>
-    <option value="${S.settings.u2}">${S.settings.u2}</option>`;
+    <option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option>
+    <option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
 
   // Cartões (todos inicialmente)
   filtrarCartoesFatura();
@@ -364,9 +379,9 @@ function abrirFaturaModal() {
   const instSel = document.getElementById('fat-inst');
   const contas = S.accounts.filter(a => a.accountType !== 'cartao');
   instSel.innerHTML = '<option value="">Selecione a instituição</option>' +
-    contas.map(a => `<option value="${a.id}">${BANKS[a.bank].name} — ${escapeHtml(a.label)}</option>`).join('');
+    contas.map(a => `<option value="${a.id}">${escapeHtml(bankOf(a.bank).name)} — ${escapeHtml(a.label)}</option>`).join('');
 
-  document.getElementById('fat-data-pgto').value = now.toISOString().split('T')[0];
+  document.getElementById('fat-data-pgto').value = hojeLocal(now);
 
   renderFaturaDetail();
   document.getElementById('fatura-modal').style.display = 'block';
@@ -378,7 +393,7 @@ function filtrarCartoesFatura() {
   const filtered = titular ? cartoes.filter(c => c.owner === titular) : cartoes;
   const sel = document.getElementById('fat-cartao');
   const prev = sel.value;
-  sel.innerHTML = filtered.map(c => `<option value="${c.id}">${BANKS[c.bank].name} Cartão — ${escapeHtml(c.label)}</option>`).join('');
+  sel.innerHTML = filtered.map(c => `<option value="${c.id}">${escapeHtml(bankOf(c.bank).name)} Cartão — ${escapeHtml(c.label)}</option>`).join('');
   if (prev && filtered.some(c => c.id === prev)) sel.value = prev;
 
   // Filtrar inst. financeira pelo titular também
@@ -387,7 +402,7 @@ function filtrarCartoesFatura() {
   const contasFiltradas = titular ? contas.filter(a => a.owner === titular) : contas;
   const prevInst = instSel.value;
   instSel.innerHTML = '<option value="">Selecione a instituição</option>' +
-    contasFiltradas.map(a => `<option value="${a.id}">${BANKS[a.bank].name} — ${escapeHtml(a.label)}</option>`).join('');
+    contasFiltradas.map(a => `<option value="${a.id}">${escapeHtml(bankOf(a.bank).name)} — ${escapeHtml(a.label)}</option>`).join('');
   if (prevInst && contasFiltradas.some(a => a.id === prevInst)) instSel.value = prevInst;
 
   renderFaturaDetail();
@@ -437,7 +452,7 @@ function renderFaturaDetail() {
   if (pagamentos.length > 0) {
     const linhas = pagamentos.map(p => {
       const conta = S.accounts.find(a => a.id === p.accountId);
-      const bancoNome = conta ? `${BANKS[conta.bank]?.name || conta.bank} — ${conta.label}` : '—';
+      const bancoNome = conta ? escapeHtml(`${bankOf(conta.bank).name} — ${conta.label}`) : '—';
       const parcialTag = (p.desc||'').includes('(Parcial)') ? ' <span style="color:#d97706;font-weight:700;">(Parcial)</span>' : '';
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #d1fae5;font-size:12px;">
         <span style="color:var(--text-2);">${bancoNome}${parcialTag}<br><span style="color:var(--muted);font-size:11px;">${fmtDate(p.date)}</span></span>
@@ -488,12 +503,12 @@ function renderFaturaDetail() {
 
   itemsEl.innerHTML = txs.map(t => {
     const val = amountBrl(t);
-    const parcelaTag = t.parcela ? `<span style="color:#4f46e5;font-weight:600;"> · ${t.parcela}</span>` : '';
+    const parcelaTag = t.parcela ? `<span style="color:#4f46e5;font-weight:600;"> · ${escapeHtml(t.parcela)}</span>` : '';
     const custoTag = t.custoTipo ? ` · ${t.custoTipo==='fixo'?'Fixo':'Variável'}` : '';
     return `<div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bg);gap:10px;">
       <div style="flex:1;min-width:0;">
         <p style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(t.desc)}</p>
-        <p style="font-size:11px;color:var(--muted);">${fmtDate(t.date)} · ${t.category}${t.subcategory?' › '+t.subcategory:''}${parcelaTag}${custoTag} · ${t.pago===false?'<span style="color:#f59e0b;">Pendente</span>':'<span style="color:#10b981;">Pago</span>'}</p>
+        <p style="font-size:11px;color:var(--muted);">${fmtDate(t.date)} · ${escapeHtml((t.category||'')+(t.subcategory?' › '+t.subcategory:''))}${parcelaTag}${custoTag} · ${t.pago===false?'<span style="color:#f59e0b;">Pendente</span>':'<span style="color:#10b981;">Pago</span>'}</p>
       </div>
       <p style="font-size:14px;font-weight:700;color:${val < 0 ? '#059669' : '#e11d48'};flex-shrink:0;">${val < 0 ? '+' : ''}${brl(Math.abs(val))}</p>
       <div style="display:flex;gap:2px;flex-shrink:0;">
@@ -568,17 +583,21 @@ function pagarFatura() {
     }
   }
 
-  // Mark all credit transactions as paid
+  // As compras só viram "pagas" quando a fatura é quitada; pagamento parcial deixa pendente
+  const quitou = jaPago + valorPago >= total - 0.01;
   let count = 0;
-  faturaTxs.forEach(t => {
-    t.pago = true;
-    count++;
-  });
+  if (quitou) {
+    const agora = new Date().toISOString();
+    faturaTxs.forEach(t => {
+      if (t.pago !== true) { t.pago = true; t.updatedAt = agora; }
+      count++;
+    });
+  }
 
   // Create debit transaction with the actual amount paid
   if (valorPago > 0) {
     const cartao = S.accounts.find(a => a.id === cartaoId);
-    const bankName = cartao ? BANKS[cartao.bank].name : '';
+    const bankName = cartao ? bankOf(cartao.bank).name : '';
     const titular = cartao ? cartao.owner : S.settings.u1;
     const descSuffix = isParcial ? ' (Parcial)' : '';
     S.transactions.push({
@@ -603,7 +622,7 @@ function pagarFatura() {
   save();
   renderFaturaDetail();
   const msg = isParcial
-    ? `Fatura paga parcialmente! R$ ${valorPago.toFixed(2).replace('.',',')} de R$ ${total.toFixed(2).replace('.',',')} — ${count} lançamentos marcados`
+    ? `Fatura paga parcialmente! R$ ${valorPago.toFixed(2).replace('.',',')} de R$ ${total.toFixed(2).replace('.',',')} — ${quitou ? count + ' lançamentos marcados como pagos' : 'as compras seguem pendentes até quitar'}`
     : `Fatura paga! ${count} lançamentos marcados como pagos`;
   toast(msg);
   // Reset to integral
@@ -616,9 +635,9 @@ function filtrarContasImport() {
   const sel = document.getElementById('imp-conta');
   const filtered = titular ? S.accounts.filter(a => a.owner === titular) : S.accounts;
   sel.innerHTML = filtered.map(a => {
-    const b = BANKS[a.bank] || { name: a.bank };
+    const b = bankOf(a.bank);
     const icon = a.accountType === 'cartao' ? 'Cartão' : 'Conta';
-    return `<option value="${a.id}">${icon} · ${b.name} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
+    return `<option value="${a.id}">${icon} · ${escapeHtml(b.name)} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
   }).join('');
 }
 
@@ -626,7 +645,7 @@ function abrirImportModal() {
   // Popular titular
   const titSel = document.getElementById('imp-titular');
   const { u1, u2 } = S.settings;
-  titSel.innerHTML = `<option value="">Todos</option><option value="${u1}">${u1}</option><option value="${u2}">${u2}</option>`;
+  titSel.innerHTML = `<option value="">Todos</option><option value="${escapeHtml(u1)}">${escapeHtml(u1)}</option><option value="${escapeHtml(u2)}">${escapeHtml(u2)}</option>`;
   filtrarContasImport();
   document.getElementById('imp-file').value = '';
   document.getElementById('imp-file-label').innerHTML = 'Clique para selecionar arquivo<br><span style="font-size:11px;">.txt, .csv, .xlsx</span>';
@@ -657,8 +676,27 @@ function onImportFileSelect(input) {
   }
 }
 
+// Quebra o CSV em colunas. O separador sai da 1ª linha (";" ou tab ou ","), senão a vírgula
+// decimal de "31,90" virava coluna. Respeita texto entre aspas.
+function separarCSV(text) {
+  const linhas = String(text).replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  if (!linhas.length) return [];
+  const sep = [';', '\t', ','].find(s => linhas[0].includes(s)) || ';';
+  return linhas.map(l => {
+    const cols = []; let cur = '', aspas = false;
+    for (let i = 0; i < l.length; i++) {
+      const c = l[i];
+      if (c === '"') { if (aspas && l[i + 1] === '"') { cur += '"'; i++; } else aspas = !aspas; }
+      else if (c === sep && !aspas) { cols.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    cols.push(cur.trim());
+    return cols;
+  });
+}
+
 function parseCSV(text) {
-  const lines = text.trim().split('\n').map(l => l.split(/[;\t,]/).map(c => c.trim().replace(/^"|"$/g, '')));
+  const lines = separarCSV(text);
   if (lines.length < 2) { toast('Arquivo vazio ou sem dados'); return; }
 
   const contaId = document.getElementById('imp-conta').value;
@@ -667,9 +705,9 @@ function parseCSV(text) {
   const isCartao = acc && acc.accountType === 'cartao';
 
   // Try to detect columns: date, description, amount
-  const header = lines[0].map(h => h.toLowerCase());
-  let dateCol = header.findIndex(h => h.includes('data'));
-  let descCol = header.findIndex(h => h.includes('descri') || h.includes('histor') || h.includes('lanca'));
+  const header = lines[0].map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+  let dateCol = header.findIndex(h => h.includes('data') || h.includes('date'));
+  let descCol = header.findIndex((h, i) => i !== dateCol && /descri|histor|lanca|title|estabelec/.test(h));
   let amountCol = header.findIndex(h => h.includes('valor') || h.includes('amount'));
 
   // If no header detected, assume: 0=date, 1=desc, 2=amount
@@ -687,7 +725,7 @@ function parseCSV(text) {
 
     const rawDate = row[dateCol];
     const rawDesc = row[descCol];
-    let rawAmount = row[amountCol];
+    const rawAmount = row[amountCol];
 
     if (!rawDate || !rawDesc || !rawAmount) continue;
 
@@ -700,8 +738,7 @@ function parseCSV(text) {
     else continue;
 
     // Parse amount
-    rawAmount = rawAmount.replace(/[R$\s]/g, '').replace('.', '').replace(',', '.');
-    const amount = Math.abs(parseFloat(rawAmount));
+    const amount = Math.abs(lerValor(rawAmount));
     if (isNaN(amount) || amount === 0) continue;
 
     pendingImportTxs.push({

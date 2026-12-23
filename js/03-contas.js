@@ -30,17 +30,17 @@ function setTipoConta(tipo) {
 }
 
 function renderContaCard(a) {
-  const b = BANKS[a.bank];
+  const b = bankOf(a.bank);
   const isUSD = b.currency === 'USD';
   const isCartao = a.accountType === 'cartao';
-  let sub = `Titular: <strong style="color:var(--text-2);">${a.owner}</strong>`;
+  let sub = `Titular: <strong style="color:var(--text-2);">${escapeHtml(a.owner)}</strong>`;
   if (!isCartao) {
     const tipoLabel = a.tipoConta === 'poupanca' ? 'Poupança' : 'Conta Corrente';
     sub += ` &nbsp;·&nbsp; ${tipoLabel}`;
     if (isUSD && S.settings.usdRate) sub += ` &nbsp;·&nbsp; Cotação: R$ ${S.settings.usdRate.toFixed(2)}`;
   } else {
     if (a.limite) sub += ` &nbsp;·&nbsp; Limite: R$ ${Number(a.limite).toLocaleString('pt-BR')}`;
-    if (a.fecha)  sub += ` &nbsp;·&nbsp; Fecha dia ${a.fecha} &nbsp;·&nbsp; Vence dia ${a.vence}`;
+    if (a.fecha)  sub += ` &nbsp;·&nbsp; Fecha dia ${escapeHtml(a.fecha)} &nbsp;·&nbsp; Vence dia ${escapeHtml(a.vence)}`;
   }
   return `<div class="card" style="display:flex;align-items:center;gap:16px;">
     ${bankIcon(a.bank, 48)}
@@ -110,7 +110,7 @@ function criarBancoCustom() {
   const fontSize = sigla.length > 2 ? 14 : 18;
   const bank = {
     name: nome, color: cor, bg: lighten(cor), currency: moeda,
-    svg: `<rect width="48" height="48" rx="0" fill="${cor}"/><text x="24" y="32" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" font-size="${fontSize}">${sigla}</text>`
+    svg: `<rect width="48" height="48" rx="0" fill="${cor}"/><text x="24" y="32" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-weight="900" font-size="${fontSize}">${escapeHtml(sigla)}</text>`
   };
   if (!S.customBanks) S.customBanks = {};
   S.customBanks[key] = bank;
@@ -130,7 +130,7 @@ function abrirModalConta() {
   document.getElementById('cm-fecha').value  = '';
   document.getElementById('cm-vence').value  = '';
   const { u1, u2 } = S.settings;
-  document.getElementById('cm-owner').innerHTML = `<option value="${u1}">${u1}</option><option value="${u2}">${u2}</option>`;
+  document.getElementById('cm-owner').innerHTML = `<option value="${escapeHtml(u1)}">${escapeHtml(u1)}</option><option value="${escapeHtml(u2)}">${escapeHtml(u2)}</option>`;
   setContaTab('conta');
   setTipoConta('corrente');
   document.getElementById('conta-modal').style.display = 'block';
@@ -149,7 +149,7 @@ function editarConta(id) {
   document.getElementById('cm-fecha').value  = a.fecha  || '';
   document.getElementById('cm-vence').value  = a.vence  || '';
   const { u1, u2 } = S.settings;
-  document.getElementById('cm-owner').innerHTML = `<option value="${u1}"${a.owner===u1?' selected':''}>${u1}</option><option value="${u2}"${a.owner===u2?' selected':''}>${u2}</option>`;
+  document.getElementById('cm-owner').innerHTML = `<option value="${escapeHtml(u1)}"${a.owner===u1?' selected':''}>${escapeHtml(u1)}</option><option value="${escapeHtml(u2)}"${a.owner===u2?' selected':''}>${escapeHtml(u2)}</option>`;
   setContaTab(contaTabAtual);
   setTipoConta(tipoContaAtual);
   document.getElementById('conta-modal').style.display = 'block';
@@ -158,6 +158,23 @@ function editarConta(id) {
 function fecharModalConta() {
   document.getElementById('conta-modal').style.display = 'none';
   editContaId = null;
+}
+
+// Mudar o fechamento vale só pra compra lançada dali em diante. Compra com faturaRef gravada já
+// está presa à sua fatura; a que não tem é calculada na hora pelo fechamento do cartão, então
+// recebe aqui a fatura de AGORA. Chamar ANTES de trocar a conta em S.accounts (usa o fechamento
+// antigo). Devolve quantas compras do cartão existem.
+function fixarFaturasDoCartao(cardId) {
+  const agora = new Date().toISOString();
+  let n = 0;
+  S.transactions.forEach(tx => {
+    if (!tx || tx.formaPgto !== 'credito' || tx.accountId !== cardId) return;
+    n++;
+    if (tx.faturaRef) return;
+    const ref = getTxFaturaRef(tx);   // '' quando não tem data: não pertence a fatura nenhuma, segue assim
+    if (/^\d{4}-\d{2}$/.test(ref)) { tx.faturaRef = ref; tx.updatedAt = agora; }
+  });
+  return n;
 }
 
 function salvarConta() {
@@ -182,37 +199,23 @@ function salvarConta() {
     updatedAt: new Date().toISOString(),
   };
 
-  let fechaAntigo = null;
+  let faturasMantidas = 0;
   if (editContaId) {
     const idx = S.accounts.findIndex(x => x.id === editContaId);
     if (idx >= 0) {
-      fechaAntigo = S.accounts[idx].fecha || null;
-      S.accounts[idx] = obj;
+      const velha = S.accounts[idx];
+      if (String(velha.fecha || '') !== String(obj.fecha || '') || velha.accountType !== obj.accountType) faturasMantidas = fixarFaturasDoCartao(velha.id);
+      S.accounts[idx] = { ...S.accounts[idx], ...obj };   // campos que este formulário não mostra continuam
     }
   } else {
     S.accounts.push(obj);
   }
 
-  // If card fecha changed, recalculate faturaRef for all credit transactions on this card
-  if (isCartao && obj.fecha && obj.fecha !== fechaAntigo) {
-    const fechaDia = parseInt(obj.fecha);
-    let recalc = 0;
-    S.transactions.forEach(tx => {
-      if (tx.formaPgto === 'credito' && tx.accountId === obj.id) {
-        const [ty, tm, day] = tx.date.split('-').map(Number);
-        // aritmética de mês inteiro (setMonth estoura em datas 29/30/31)
-        const ymRef = ty * 12 + (tm - 1) + (day > fechaDia ? 1 : 0);
-        const newRef = `${Math.floor(ymRef / 12)}-${String(ymRef % 12 + 1).padStart(2, '0')}`;
-        if (tx.faturaRef !== newRef) { tx.faturaRef = newRef; recalc++; }
-      }
-    });
-    if (recalc > 0) toast(`🔄 ${recalc} transações recalculadas para nova data de fechamento`);
-  }
-
   save();
   fecharModalConta();
   renderContas();
-  toast('✅ Salvo!');
+  if (faturasMantidas) toast(`✅ Salvo! As ${faturasMantidas} compras já lançadas continuam nas mesmas faturas. O novo fechamento vale para as próximas.`, 7000);
+  else toast('✅ Salvo!');
 }
 
 function deletarConta(id) {

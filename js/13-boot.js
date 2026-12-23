@@ -31,6 +31,7 @@ document.addEventListener('keydown', (ev) => {
     return;
   }
   if (typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (modalAberto()) return;   // atalho não navega por trás de um modal
   const pageVisible = id => document.getElementById(id) && document.getElementById(id).style.display !== 'none';
   if (ev.key === 'n' || ev.key === 'N') { ev.preventDefault(); goto('nova'); return; }
   if (ev.key === '/' ) { ev.preventDefault(); if (!pageVisible('page-historico')) goto('historico'); setTimeout(() => { const f = document.getElementById('fil-search'); if (f) { f.focus(); f.select(); } }, 60); return; }
@@ -41,6 +42,7 @@ document.addEventListener('keydown', (ev) => {
 
 window.onload = function () {
   init();
+  marcarAppIniciado();   // daqui em diante save() antes do primeiro snapshot é recusado
   try { applyTheme(localStorage.getItem('fincasal_theme') || 'auto'); } catch (e) {}
 };
 
