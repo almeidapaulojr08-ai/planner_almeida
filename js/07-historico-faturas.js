@@ -722,6 +722,9 @@ function parseCSV(text) {
 
   const startRow = hasHeader ? 1 : 0;
   pendingImportTxs = [];
+  // Fatura em CSV com coluna "amount" (Nubank): compra é positiva; negativo é pagamento ou estorno, não gasto.
+  const negativoNaoEGasto = isCartao && header[amountCol] === 'amount';
+  let ignorados = 0;
 
   for (let i = startRow; i < lines.length; i++) {
     const row = lines[i];
@@ -742,8 +745,9 @@ function parseCSV(text) {
     else continue;
 
     // Parse amount
-    const amount = Math.abs(lerValor(rawAmount));
+    const valor = lerValor(rawAmount), amount = Math.abs(valor);
     if (isNaN(amount) || amount === 0) continue;
+    if (negativoNaoEGasto && valor < 0) { ignorados++; continue; }
 
     pendingImportTxs.push({
       id: `imp_file_${Date.now()}_${i}`,
@@ -761,6 +765,8 @@ function parseCSV(text) {
     });
   }
 
+  if (ignorados) toast(`${ignorados} linha(s) com valor negativo (pagamento ou estorno) ficaram de fora. Se for estorno, lance à mão.`, 8000);
+
   // Show preview
   if (pendingImportTxs.length) {
     document.getElementById('imp-preview').style.display = 'block';
@@ -773,7 +779,7 @@ function parseCSV(text) {
     ).join('') + (pendingImportTxs.length > 10 ? `<p style="padding:8px 12px;font-size:11px;color:var(--muted);">+ ${pendingImportTxs.length - 10} mais...</p>` : '');
     document.getElementById('imp-btn-confirm').disabled = false;
     document.getElementById('imp-btn-confirm').style.opacity = '1';
-  } else {
+  } else if (!ignorados) {
     toast('Nenhuma transação encontrada no arquivo');
   }
 }

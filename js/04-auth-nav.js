@@ -110,6 +110,9 @@ function limparDadosLocais() {
   selectedTxIds.clear();
   // O conteúdo já desenhado não fica atrás do login, e o próximo login abre no Dashboard
   document.querySelectorAll('section[id^="page-"]').forEach(el => { el.style.display = 'none'; });
+  // Nem os valores ficam no HTML escondido
+  ['painel-alertas', 'dash-executivo', 'dash-insights', 'dash-confirmar', 'dash-projecao', 'recent-list', 'cc-recent-list', 'hist-cards', 'nova-recentes', 'xp-resumo'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+  document.querySelectorAll('section .hv').forEach(el => { if (!el.children.length && /\$/.test(el.textContent)) el.textContent = ''; });
 }
 
 let _saindo = false;

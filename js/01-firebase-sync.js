@@ -254,8 +254,8 @@ function pushToFirebase(automatica) {
     updateSyncStatus('error');
     // Falha na hora não gera snapshot de volta: busca o estado do servidor, senão o item
     // recusado ficaria na memória e derrubaria também as próximas gravações.
-    const ref = naHora && db.ref('data');
-    if (ref && ref.once) ref.once('value').then(s => { if (_inflight > 0) _pendingSnapshot = s; else _onFirebaseValue(s); }).catch(() => {});
+    const ref = naHora && db.ref('data'), gen = _listenerGen;
+    if (ref && ref.once) ref.once('value').then(s => { if (gen !== _listenerGen) return; if (_inflight > 0) _pendingSnapshot = s; else _onFirebaseValue(s); }).catch(() => {});
   }).finally(() => {
     _inflight--;
     if (_inflight === 0 && _pendingSnapshot) {
@@ -383,7 +383,11 @@ function _onFirebaseValue(snapshot) {
     _remote = _snapshotToRemote(fbData);
     // Se o banco tinha vindo TODO vazio, as outras coleções também seguem protegidas.
     const vigiadas = _colecoesSumidas.length > 2 ? _colecoesSumidas : ['transactions', 'accounts'];
-    const sumidas = vigiadas.filter(c => !fbData[c] && stableStr(S[c]));
+    // Continua protegida enquanto voltar com bem menos do que há aqui: um lançamento novo (deste ou do
+    // outro aparelho) recria a chave com 1 item, e aceitar isso apagaria a última cópia completa.
+    const poucos = c => _colecoesSumidas.includes(c) && ID_COLLECTIONS.includes(c)
+      && fbToArray(fbData[c]).length < (S[c] || []).length / 2;
+    const sumidas = vigiadas.filter(c => stableStr(S[c]) && (!fbData[c] || poucos(c)));
     sumidas.forEach(c => { _remote[c] = _snapshotToRemote({ [c]: S[c] })[c]; });
     const avisar = sumidas.some(c => ID_COLLECTIONS.includes(c) && _dadosReais(c).length && !_colecoesSumidas.includes(c));
     const manter = c => sumidas.includes(c);
@@ -394,8 +398,8 @@ function _onFirebaseValue(snapshot) {
     // Substituir estado local com dados do Firebase (sem merge)
     const tombSet = new Set((fbToArray(fbData.deletedIds) || []).map(t => t.id));
 
-    if (fbData.transactions) S.transactions = fbToArray(fbData.transactions).filter(t => t && t.id && !tombSet.has(t.id));
-    if (fbData.accounts)     S.accounts     = fbToArray(fbData.accounts).filter(a => a && a.id && !tombSet.has(a.id));
+    if (fbData.transactions && !manter('transactions')) S.transactions = fbToArray(fbData.transactions).filter(t => t && t.id && !tombSet.has(t.id));
+    if (fbData.accounts && !manter('accounts')) S.accounts     = fbToArray(fbData.accounts).filter(a => a && a.id && !tombSet.has(a.id));
     // Ausente = vazia (o Firebase não guarda coleção vazia). Manter a lista antiga fazia o
     // último item apagado no outro aparelho voltar na gravação seguinte.
     if (!manter('debts')) S.debts        = fbToArray(fbData.debts).filter(d => d && d.id && !tombSet.has(d.id));
