@@ -240,7 +240,7 @@
     let cima = r.top;
     if (tb && tb.offsetHeight) cima = Math.max(cima, tb.getBoundingClientRect().bottom);
     else if (tb) cima += parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h')) || 60;
-    camada.style.cssText = `left:${r.left}px;top:${Math.max(0, cima)}px;width:${main.clientWidth}px;height:${Math.max(0, innerHeight - Math.max(0, cima))}px`;
+    camada.style.cssText = `left:${r.left}px;top:${Math.max(0, cima)}px;width:${main.clientWidth}px;height:${Math.max(0, innerHeight - Math.max(0, cima))}px;--xp-calha:${getComputedStyle(main).paddingLeft}`;
     return Math.max(0, cima);
   }
   function atualizarResumo(v, cima) {
