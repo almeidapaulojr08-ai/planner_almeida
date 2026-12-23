@@ -33,6 +33,7 @@ function addMesesData(dateStr, n) {
 
 function getTxFaturaRef(tx) {
   if (tx.faturaRef) return tx.faturaRef;
+  if (!tx.date) return '';   // sem data e sem fatura: não pertence a nenhum mês (antes derrubava a tela)
   // Fallback: calculate from date + card closing day
   const card = S.accounts.find(a => a.id === tx.accountId && a.accountType === 'cartao');
   if (!card || !card.fecha) return tx.date.substring(0, 7);
@@ -551,9 +552,9 @@ function renderDashboard() {
 }
 
 function renderDashConta(ym, ymPrev) {
-  const allMTx  = S.transactions.filter(t => t.date.startsWith(ym));
+  const allMTx  = S.transactions.filter(t => (t.date || '').startsWith(ym));
   const mTx = txByTitular(allMTx);
-  const pTx = txByTitular(S.transactions.filter(t => t.date.startsWith(ymPrev)));
+  const pTx = txByTitular(S.transactions.filter(t => (t.date || '').startsWith(ymPrev)));
 
   const allTitTx = txByTitular(S.transactions);
 
@@ -846,7 +847,7 @@ function renderBarDash() {
     const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
     const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     labels.push(MESES[d.getMonth()]);
-    const tx = txByTitular(S.transactions.filter(t=>t.date.startsWith(k)));
+    const tx = txByTitular(S.transactions.filter(t=>(t.date || '').startsWith(k)));
     recs.push(tx.filter(t=>t.type==='receita').reduce((s,t)=>s+amountBrl(t),0));
     desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito').reduce((s,t)=>s+amountBrl(t),0));
   }
@@ -1237,7 +1238,7 @@ function renderCreditView() {
   const yearSel = document.getElementById('cc-fatura-year');
   const curYear = dashYear;
   const years = new Set();
-  S.transactions.forEach(t => { if (t.type === 'despesa' && t.formaPgto === 'credito') years.add(parseInt(t.date.substring(0,4))); });
+  S.transactions.forEach(t => { if (t.date && t.type === 'despesa' && t.formaPgto === 'credito') years.add(parseInt(t.date.substring(0,4))); });
   years.add(curYear);
   const sortedYears = [...years].sort((a,b) => b - a);
   const prevVal = yearSel.value;

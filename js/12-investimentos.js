@@ -1095,7 +1095,7 @@ function renderCatStackedChart() {
   const yearSel = document.getElementById('cat-ch-year');
   if (!yearSel.options.length) {
     const years = new Set();
-    S.transactions.forEach(t => years.add(parseInt(t.date.substring(0,4))));
+    S.transactions.forEach(t => { if (t.date) years.add(parseInt(t.date.substring(0,4))); });
     years.add(new Date().getFullYear());
     [...years].sort((a,b) => b-a).forEach(y => {
       const o = document.createElement('option');
@@ -1111,7 +1111,7 @@ function renderCatStackedChart() {
     if (t.type !== catChartMode) return false;
     if (catChartMode === 'despesa' && t.formaPgto === 'credito') return false;
     if (isExcludedFromChart(t)) return false;
-    return t.date.startsWith(String(year));
+    return (t.date || '').startsWith(String(year));
   });
 
   // Group by category and month

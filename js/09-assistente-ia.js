@@ -337,13 +337,13 @@ function executeAITool(name, args) {
 
   if (name === 'search_transactions') {
     let txs = [...S.transactions];
-    if (args.query) txs = txs.filter(t => t.desc.toLowerCase().includes(args.query.toLowerCase()) || (t.category||'').toLowerCase().includes(args.query.toLowerCase()));
-    if (args.month && args.year) { const ym = `${args.year}-${String(args.month).padStart(2,'0')}`; txs = txs.filter(t => t.date.startsWith(ym)); }
-    else if (args.year) txs = txs.filter(t => t.date.startsWith(String(args.year)));
+    if (args.query) txs = txs.filter(t => (t.desc||'').toLowerCase().includes(args.query.toLowerCase()) || (t.category||'').toLowerCase().includes(args.query.toLowerCase()));
+    if (args.month && args.year) { const ym = `${args.year}-${String(args.month).padStart(2,'0')}`; txs = txs.filter(t => (t.date || '').startsWith(ym)); }
+    else if (args.year) txs = txs.filter(t => (t.date || '').startsWith(String(args.year)));
     if (args.category) txs = txs.filter(t => t.category === args.category);
     if (args.accountId) txs = txs.filter(t => t.accountId === args.accountId);
     if (args.type) txs = txs.filter(t => t.type === args.type);
-    txs.sort((a,b) => b.date.localeCompare(a.date));
+    txs.sort((a,b) => (b.date||'').localeCompare(a.date||''));
     txs = txs.slice(0, args.limit || 20);
     if (!txs.length) return 'Nenhuma transação encontrada.';
     return txs.map(t => `${t.date} | ${t.desc} | ${t.type} | ${t.category} | R$ ${t.amount.toFixed(2)} | ${t.user}`).join('\n');

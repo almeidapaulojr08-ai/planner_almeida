@@ -348,7 +348,7 @@ function renderOrcamento() {
   let totalAnual = 0;
   recMeses.innerHTML = MESES.map((m, i) => {
     const ym = `${orcAno}-${String(i+1).padStart(2,'0')}`;
-    const rec = S.transactions.filter(t => t.type === 'receita' && t.date.startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+    const rec = S.transactions.filter(t => t.type === 'receita' && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
     totalAnual += rec;
     const isActive = i === orcMes;
     return `<div onclick="orcMes=${i};renderOrcamento()" style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;${isActive ? 'background:var(--tint-indigo);color:#4f46e5;font-weight:700;' : 'color:var(--text-3);'}transition:background 0.15s;" onmouseover="this.style.background='${isActive?'var(--tint-indigo)':'var(--bg)'}'" onmouseout="this.style.background='${isActive?'var(--tint-indigo)':'transparent'}'">
@@ -360,7 +360,7 @@ function renderOrcamento() {
 
   // Calculate month's receita for %
   const ym = `${orcAno}-${String(orcMes+1).padStart(2,'0')}`;
-  const receitaMes = S.transactions.filter(t => t.type === 'receita' && t.date.startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+  const receitaMes = S.transactions.filter(t => t.type === 'receita' && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
 
   // Build table
   const tbody = document.getElementById('orc-tbody');
@@ -413,7 +413,7 @@ function renderOrcamento() {
           }
         }
       } else {
-        realizado = S.transactions.filter(t => t.type === 'despesa' && t.category === cat && t.date.startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+        realizado = S.transactions.filter(t => t.type === 'despesa' && t.category === cat && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
       }
 
       groupPlanejado += planejado;
@@ -525,7 +525,7 @@ function renderBarG(periodo) {
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     labels.push(MESES[d.getMonth()]);
-    const tx=S.transactions.filter(t=>t.date.startsWith(k));
+    const tx=S.transactions.filter(t=>(t.date || '').startsWith(k));
     recs.push(tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0));
     desps.push(tx.filter(t=>t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t)).reduce((s,t)=>s+amountBrl(t),0));
     invs.push(tx.filter(t=>t.type==='investimento').reduce((s,t)=>s+amountBrl(t),0));
@@ -555,7 +555,7 @@ function renderLineG(periodo) {
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
     const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     labels.push(MESES[d.getMonth()]);
-    const tx=S.transactions.filter(t=>t.date.startsWith(k));
+    const tx=S.transactions.filter(t=>(t.date || '').startsWith(k));
     acum += tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0)
            - tx.filter(t=>t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t)).reduce((s,t)=>s+amountBrl(t),0);
     saldos.push(acum);

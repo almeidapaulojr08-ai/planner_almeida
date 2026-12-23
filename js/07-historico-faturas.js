@@ -152,17 +152,17 @@ function getFilteredTxs() {
     if (dataAte) txs = txs.filter(t => t.date <= dataAte);
   } else {
     // Year filter
-    txs = txs.filter(t => t.date.startsWith(String(histAno)));
+    txs = txs.filter(t => (t.date || '').startsWith(String(histAno)));
     // Month filter
     if (histMesSel !== null) {
       const ym = `${histAno}-${String(histMesSel+1).padStart(2,'0')}`;
-      txs = txs.filter(t => t.date.startsWith(ym));
+      txs = txs.filter(t => (t.date || '').startsWith(ym));
     }
   }
 
   const custo    = document.getElementById('fil-custo')?.value || '';
 
-  if (search)    txs = txs.filter(t => t.desc.toLowerCase().includes(search) || t.category.toLowerCase().includes(search) || (t.subcategory||'').toLowerCase().includes(search));
+  if (search)    txs = txs.filter(t => (t.desc||'').toLowerCase().includes(search) || (t.category||'').toLowerCase().includes(search) || (t.subcategory||'').toLowerCase().includes(search));
   if (tipo === 'transferencia') {
     txs = txs.filter(t => t.isTransfer);
   } else if (tipo) {
