@@ -24,14 +24,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="FinançasCasal" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/app.css?v=20261223124443" />
-  <link rel="stylesheet" href="css/experiencia.css?v=20261223124443" />
+  <link rel="stylesheet" href="css/app.css?v=20261223181314" />
+  <link rel="stylesheet" href="css/experiencia.css?v=20261223181314" />
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -1328,11 +1328,11 @@
       <div class="opt-grid field">
         <div>
           <label class="flabel" for="div-principal">Valor emprestado (principal) *</label>
-          <input class="finput" type="number" id="div-principal" step="0.01" min="0.01" placeholder="53641.00" oninput="calcParcelaDivida()">
+          <input class="finput" type="number" id="div-principal" step="0.01" min="0.01" placeholder="10000.00" oninput="calcParcelaDivida()">
         </div>
         <div>
           <label class="flabel" for="div-total">Valor total (com juros e IOF)</label>
-          <input class="finput" type="number" id="div-total" step="0.01" min="0.01" placeholder="75732.96">
+          <input class="finput" type="number" id="div-total" step="0.01" min="0.01" placeholder="12000.00">
         </div>
       </div>
       <div class="opt-grid field">
@@ -1350,31 +1350,31 @@
         <div class="opt-grid field">
           <div>
             <label class="flabel" for="div-taxa-mensal">Taxa de juros mensal (%) *</label>
-            <input class="finput" type="number" id="div-taxa-mensal" step="0.01" min="0" placeholder="1.49" oninput="calcParcelaDivida()">
+            <input class="finput" type="number" id="div-taxa-mensal" step="0.01" min="0" placeholder="1.50" oninput="calcParcelaDivida()">
           </div>
           <div>
             <label class="flabel" for="div-taxa-inadimpl">Juros por atraso (% ao mês)</label>
-            <input class="finput" type="number" id="div-taxa-inadimpl" step="0.01" min="0" placeholder="2.49">
+            <input class="finput" type="number" id="div-taxa-inadimpl" step="0.01" min="0" placeholder="2.00">
           </div>
         </div>
         <div class="opt-grid field">
           <div>
             <label class="flabel" for="div-taxa-efetiva-anual">Taxa efetiva anual (%)</label>
-            <input class="finput" type="number" id="div-taxa-efetiva-anual" step="0.01" min="0" placeholder="19.42">
+            <input class="finput" type="number" id="div-taxa-efetiva-anual" step="0.01" min="0" placeholder="19.50">
           </div>
           <div>
             <label class="flabel" for="div-taxa-anual">Taxa anual com custos (CET, %)</label>
-            <input class="finput" type="number" id="div-taxa-anual" step="0.01" min="0" placeholder="17.88">
+            <input class="finput" type="number" id="div-taxa-anual" step="0.01" min="0" placeholder="18.00">
           </div>
         </div>
         <div class="opt-grid field">
           <div>
             <label class="flabel" for="div-iof-basico">IOF Básico (R$)</label>
-            <input class="finput" type="number" id="div-iof-basico" step="0.01" min="0" placeholder="1481.60">
+            <input class="finput" type="number" id="div-iof-basico" step="0.01" min="0" placeholder="100.00">
           </div>
           <div>
             <label class="flabel" for="div-iof-adc">IOF Adicional (R$)</label>
-            <input class="finput" type="number" id="div-iof-adc" step="0.01" min="0" placeholder="203.84">
+            <input class="finput" type="number" id="div-iof-adc" step="0.01" min="0" placeholder="20.00">
           </div>
         </div>
       </div>
@@ -1401,8 +1401,14 @@
         </div>
         <div>
           <label class="flabel" for="div-pagas">Parcelas já pagas</label>
-          <input class="finput" type="number" id="div-pagas" min="0" value="0" placeholder="0">
+          <input class="finput" type="number" id="div-pagas" min="0" oninput="previaSaldoBase()" value="0" placeholder="0">
         </div>
+      </div>
+      <div id="div-base-wrap" class="field" style="display:none;" oninput="previaSaldoBase()">
+        <label class="flabel" for="div-base">Parcelas pagas até a última amortização</label>
+        <input class="finput" type="number" id="div-base" min="0" step="1" placeholder="Em branco = cálculo antigo">
+        <p style="font-size:12px;color:var(--text-3);margin-top:6px;">O saldo é calculado a partir daqui. Só mude se ele não bater com o extrato do banco.</p>
+        <p id="div-base-previa" class="hv" style="font-size:13px;font-weight:700;color:var(--text);margin-top:4px;"></p>
       </div>
       <input type="hidden" id="div-edit-id" value="">
       <div class="modal-foot">
@@ -1563,7 +1569,7 @@
       <div class="opt-grid field">
         <div>
           <label class="flabel" for="simul-valor">Valor da amortização extra (R$) *</label>
-          <input class="finput" type="number" id="simul-valor" step="0.01" min="0.01" placeholder="30000.00" oninput="calcSimulacao()">
+          <input class="finput" type="number" id="simul-valor" step="0.01" min="0.01" placeholder="1000.00" oninput="calcSimulacao()">
         </div>
         <div>
           <label class="flabel" for="simul-data">Data da amortização</label>
@@ -1651,7 +1657,7 @@
       <div class="opt-grid field">
         <div>
           <label class="flabel" for="inv-valor">Valor investido *</label>
-          <input class="finput" type="number" id="inv-valor" step="0.01" min="0.01" placeholder="74000.00">
+          <input class="finput" type="number" id="inv-valor" step="0.01" min="0.01" placeholder="10000.00">
         </div>
         <div>
           <label class="flabel" for="inv-valor-atual">Valor atual</label>
@@ -1663,7 +1669,7 @@
         <div class="opt-grid field">
           <div>
             <label class="flabel" for="inv-retorno-mensal">Retorno mensal esperado</label>
-            <input class="finput" type="number" id="inv-retorno-mensal" step="0.01" min="0" placeholder="4180.00">
+            <input class="finput" type="number" id="inv-retorno-mensal" step="0.01" min="0" placeholder="500.00">
           </div>
           <div>
             <label class="flabel" for="inv-moeda-retorno">Moeda do retorno</label>
@@ -1683,7 +1689,7 @@
           </div>
           <div>
             <label class="flabel" for="inv-cripto-tokens">Tokens recebidos *</label>
-            <input class="finput" type="number" id="inv-cripto-tokens" step="0.000001" min="0.000001" placeholder="1198.51">
+            <input class="finput" type="number" id="inv-cripto-tokens" step="0.000001" min="0.000001" placeholder="100.00">
           </div>
         </div>
         <div class="opt-grid field">
@@ -1869,7 +1875,7 @@
       <div class="opt-grid field">
         <div>
           <label class="flabel" for="atsaldo-valor">Novo saldo (valor atual) *</label>
-          <input class="finput" type="number" id="atsaldo-valor" step="0.01" min="0" placeholder="Ex: 1070.50" oninput="calcDiffSaldo()">
+          <input class="finput" type="number" id="atsaldo-valor" step="0.01" min="0" placeholder="Ex: 1000.00" oninput="calcDiffSaldo()">
         </div>
         <div>
           <label class="flabel" for="atsaldo-data">Data *</label>
@@ -1929,22 +1935,22 @@
 </div>
 
 <!-- ============================================================ JAVASCRIPT -->
-<script src="js/01-firebase-sync.js?v=20261223124443"></script>
-<script src="js/02-state.js?v=20261223124443"></script>
-<script src="js/03-contas.js?v=20261223124443"></script>
-<script src="js/04-auth-nav.js?v=20261223124443"></script>
-<script src="js/05-transacoes.js?v=20261223124443"></script>
-<script src="js/06-dashboard.js?v=20261223124443"></script>
-<script src="js/07-historico-faturas.js?v=20261223124443"></script>
-<script src="js/08-categorias-orcamento-graficos.js?v=20261223124443"></script>
-<script src="js/09-assistente-ia.js?v=20261223124443"></script>
-<script src="js/10-config-init.js?v=20261223124443"></script>
-<script src="js/11-dividas.js?v=20261223124443"></script>
-<script src="js/12-investimentos.js?v=20261223124443"></script>
-<script src="js/12b-vencimentos.js?v=20261223124443"></script>
-<script src="js/12c-inteligencia.js?v=20261223124443"></script>
-<script src="js/12d-shell.js?v=20261223124443"></script>
-<script src="js/12e-experiencia.js?v=20261223124443"></script>
-<script src="js/13-boot.js?v=20261223124443"></script>
+<script src="js/01-firebase-sync.js?v=20261223181314"></script>
+<script src="js/02-state.js?v=20261223181314"></script>
+<script src="js/03-contas.js?v=20261223181314"></script>
+<script src="js/04-auth-nav.js?v=20261223181314"></script>
+<script src="js/05-transacoes.js?v=20261223181314"></script>
+<script src="js/06-dashboard.js?v=20261223181314"></script>
+<script src="js/07-historico-faturas.js?v=20261223181314"></script>
+<script src="js/08-categorias-orcamento-graficos.js?v=20261223181314"></script>
+<script src="js/09-assistente-ia.js?v=20261223181314"></script>
+<script src="js/10-config-init.js?v=20261223181314"></script>
+<script src="js/11-dividas.js?v=20261223181314"></script>
+<script src="js/12-investimentos.js?v=20261223181314"></script>
+<script src="js/12b-vencimentos.js?v=20261223181314"></script>
+<script src="js/12c-inteligencia.js?v=20261223181314"></script>
+<script src="js/12d-shell.js?v=20261223181314"></script>
+<script src="js/12e-experiencia.js?v=20261223181314"></script>
+<script src="js/13-boot.js?v=20261223181314"></script>
 </body>
 </html>

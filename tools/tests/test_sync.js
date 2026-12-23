@@ -106,7 +106,7 @@ function check(name, cond, info) { if (cond) console.log('  ok  ', name); else {
   S.settings.usdRate = 5.4;
   writes.length = 0;
   pushToFirebase(); await new Promise(r => setTimeout(r, 0));
-  check('só settings', Object.keys(writes[0] || {}).join() === 'settings', writes);
+  check('só o campo que mudou', Object.keys(writes[0] || {}).join() === 'settings/usdRate', writes);
   check('settings completo gravado', store.data.settings.u1 === 'Paulo' && store.data.settings.usdRate === 5.4);
 
   // ── 6. Snapshot durante escrita é enfileirado e processado depois ──

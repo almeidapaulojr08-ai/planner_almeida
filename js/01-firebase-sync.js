@@ -141,6 +141,8 @@ function updateSyncStatus(status) {
 // ao mesmo tempo não se sobrescrevem mais.
 const ID_COLLECTIONS = ['transactions', 'accounts', 'debts', 'investments', 'deletedIds', 'loveMessages'];
 const KEY_FIELDS     = ['settings', 'budget', 'catOrcGroup', 'chatHistory', 'customCats', 'customBanks', 'acertos', 'contasFixas'];
+// Mapas gravados campo a campo: cada um mexe numa meta/configuração diferente sem apagar a do outro.
+const CAMPOS_POR_ITEM = ['settings', 'budget', 'catOrcGroup', 'acertos'];
 let _remote = null;             // último estado conhecido do Firebase (strings estáveis por id)
 let _migrateColls = new Set();  // coleções ainda no formato antigo (array) → reescrever a chave inteira 1x
 let _inflight = 0;              // escritas em andamento
@@ -181,6 +183,18 @@ function _snapshotToRemote(fbData) {
   });
   KEY_FIELDS.forEach(k => { r[k] = stableStr(fbData[k]); });
   return r;
+}
+
+// O que mudou dentro de um mapa: {chave: valor novo ou null}. null = não dá pra separar, grava inteiro
+// (nome com caractere que o Firebase recusa; "/" viraria outro caminho).
+function _diffCampo(antesStr, agoraStr) {
+  const antes = antesStr ? JSON.parse(antesStr) : {}, agora = agoraStr ? JSON.parse(agoraStr) : {};
+  if ([antes, agora].some(o => !o || typeof o !== 'object' || Array.isArray(o))) return null;
+  const chaves = [...new Set([...Object.keys(antes), ...Object.keys(agora)])];
+  if (chaves.some(c => !c || /[.#$\/\[\]\x00-\x1f\x7f]/.test(c))) return null;
+  const dif = {};
+  chaves.forEach(c => { if (stableStr(antes[c]) !== stableStr(agora[c])) dif[c] = c in agora ? agora[c] : null; });
+  return dif;
 }
 
 // Envia pro Firebase SÓ o que mudou em relação a _remote. Se _remote é null (primeiro uso
@@ -227,7 +241,11 @@ function pushToFirebase(automatica) {
 
   KEY_FIELDS.forEach(k => {
     const str = stableStr(S[k]);
-    if (full || next[k] !== str) { upd[k] = clean(S[k]); trocar(next, k, str); }
+    if (!full && next[k] === str) return;
+    const dif = !full && CAMPOS_POR_ITEM.includes(k) ? _diffCampo(next[k], str) : null;
+    if (dif) Object.keys(dif).forEach(c => { upd[k + '/' + c] = dif[c]; });
+    else upd[k] = clean(S[k]);
+    trocar(next, k, str);
   });
 
   _remote = next;

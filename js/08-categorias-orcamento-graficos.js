@@ -554,7 +554,7 @@ function renderBarG(periodo) {
     const tx=S.transactions.filter(t=>(t.date || '').startsWith(k));
     recs.push(tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0));
     desps.push(tx.filter(t=>t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t)).reduce((s,t)=>s+amountBrl(t),0));
-    invs.push(tx.filter(t=>t.type==='investimento').reduce((s,t)=>s+amountBrl(t),0));
+    invs.push(tx.filter(t=>t.type==='investimento' || ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0));
   }
   destroyChart('ch-bar-g');
   const ctx=document.getElementById('ch-bar-g');

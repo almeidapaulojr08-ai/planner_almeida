@@ -1229,52 +1229,6 @@ function init() {
   }
   seedAccounts();
   // Migração _faturaRefFixedV3 desativada: sobrescrevia faturaRef manual de parcelas e quebrava faturas.
-  // One-time: add Unimed Curitiba 3/3 (Paulo pediu em 03/04/2026)
-  if (!S.settings._unimed3Added) {
-    const exists = S.transactions.find(t => t.id === 'manual_unimed_3_3');
-    if (!exists) {
-      S.transactions.push({
-        id: 'manual_unimed_3_3',
-        type: 'despesa',
-        desc: 'UNIMED CURITIBA 3/3',
-        amount: 280,
-        date: '2026-02-09',
-        faturaRef: '2026-05',
-        category: 'Saúde',
-        subcategory: 'Médico',
-        accountId: 'card_sicredi',
-        user: S.settings.u1,
-        formaPgto: 'credito',
-        custoTipo: 'fixo',
-        parcela: '3/3',
-        pago: false,
-        currency: 'BRL',
-        isNegative: false,
-        at: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      });
-    }
-    S.settings._unimed3Added = true;
-    save();
-  }
-  // One-time: remove R$28000 payment from debt history (Paulo will re-enter it)
-  if (!S.settings._clean28k) {
-    (S.debts || []).forEach(d => {
-      const hadPgto = (d.pagamentos || []).some(p => p.amount === 28000);
-      const hadAmort = (d.amortizacoesExtra || []).some(p => p.amount === 28000);
-      if (hadPgto) {
-        d.pagamentos = d.pagamentos.filter(p => p.amount !== 28000);
-        d.parcelasPagas = Math.max(0, (d.parcelasPagas || 0) - 1);
-      }
-      if (hadAmort) {
-        d.amortizacoesExtra = d.amortizacoesExtra.filter(p => p.amount !== 28000);
-        // Restore principal that was reduced by the amortization
-        d.principal = (d.principal || 0) + 28000;
-      }
-    });
-    S.settings._clean28k = true;
-    save();
-  }
   importExcelData();
   initFirebaseSync();
   setType('receita');

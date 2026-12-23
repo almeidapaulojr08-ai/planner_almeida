@@ -7,7 +7,7 @@
 //   FIREBASE_DB_URL           → https://almeida-wosniak-dre-default-rtdb.firebaseio.com
 //   TELEGRAM_BOT_TOKEN        → token do @BotFather
 //   TELEGRAM_CHAT_IDS         → pares chatid:Nome separados por vírgula.
-//                               Ex: 7266680194:Paulo,8733572876:Thayse
+//                               Ex: 111111111:Nome1,222222222:Nome2
 //                               O Nome tem que ser IGUAL ao usado nas transações.
 //   ANTHROPIC_API_KEY         → (opcional) chave da Anthropic. Se existir, o relatório Geral
 //                               ganha 2–3 frases de leitura geradas pelo Claude. Sem ela, nada muda.
@@ -115,7 +115,9 @@ async function main() {
   };
   const isPgtoFatura = t => (t.desc && t.desc.startsWith('Pagamento Fatura')) || (t.category === 'Taxas' && t.subcategory === 'Pgto Fatura');
   // Mesma regra de isExcludedFromChart() em js/06-dashboard.js (mudou lá, muda aqui)
+  const ehAporte = t => t.type === 'despesa' && !t.isTransfer && [t.category, t.subcategory].some(x => ['investimento', 'investimentos'].includes(String(x || '').trim().toLowerCase()));
   const isExcl = t => {
+    if (ehAporte(t)) return true;
     if (isPgtoFatura(t)) return true;
     if (t.category === 'Taxas' && t.subcategory === 'Parcelamento Fatura') return true;   // as compras já contaram quando feitas
     const sub = (t.subcategory || '').toLowerCase(), cat = (t.category || '').toLowerCase();
@@ -183,6 +185,8 @@ async function main() {
     let dl = `• Despesas: <b>${brl(gastoAlvo)}</b>`;
     if (gastoComp > 0) { const dif = (gastoAlvo - gastoComp) / gastoComp * 100; dl += ` (${dif >= 0 ? '📈 +' : '📉 '}${dif.toFixed(0)}% vs mês anterior)`; }
     L.push(dl);
+    const aportes = txs.filter(t => (t.date || '').startsWith(alvoYM) && ehAporte(t)).reduce((s, t) => s + amountBrl(t), 0);
+    if (aportes > 0) L.push(`• Investido: <b>${brl(aportes)}</b>`);
     L.push(`• Saldo do mês: <b>${brl(recAlvo - gastoAlvo)}</b>`);
     L.push('');
 

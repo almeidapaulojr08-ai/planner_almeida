@@ -205,6 +205,8 @@ function abrirNovaDividaModal(editId) {
   const titSel = document.getElementById('div-titular');
   titSel.innerHTML = `<option value="${escapeHtml(S.settings.u1)}">${escapeHtml(S.settings.u1)}</option><option value="${escapeHtml(S.settings.u2)}">${escapeHtml(S.settings.u2)}</option>`;
 
+  document.getElementById('div-base').value = '';
+  document.getElementById('div-base-wrap').style.display = 'none';
   if (editId) {
     const d = S.debts.find(x => x.id === editId);
     if (d) {
@@ -226,7 +228,13 @@ function abrirNovaDividaModal(editId) {
       document.getElementById('div-iof-basico').value = d.iofBasico || '';
       document.getElementById('div-iof-adc').value = d.iofAdc || '';
       document.getElementById('div-data-inicio').value = d.dataInicio || '';
+      document.getElementById('div-base').value = temBaseParcelas(d) ? String(d.parcelasBase) : '';
+      document.getElementById('div-base-wrap').style.display = temBaseParcelas(d) || (d.amortizacoesExtra || []).length ? 'block' : 'none';
+      document.getElementById('div-total').dataset.auto = '0';
       togglePriceFields();
+      // Abrir pra editar não recalcula nada: fica a parcela gravada (a do banco), até a pessoa mexer nos valores
+      document.getElementById('div-parcela-val').value = d.parcelaAmount;
+      previaSaldoBase();
     }
   } else {
     document.getElementById('div-desc').value = '';
@@ -248,6 +256,17 @@ function abrirNovaDividaModal(editId) {
     document.getElementById('div-data-inicio').value = '';
     togglePriceFields();
   }
+}
+
+// Dívida como está no formulário, para mostrar o saldo antes de salvar
+function previaSaldoBase() {
+  const el = document.getElementById('div-base-previa');
+  if (!el || document.getElementById('div-base-wrap').style.display === 'none') return;
+  const num = id => parseFloat(document.getElementById(id).value) || 0;
+  const base = String(document.getElementById('div-base').value).trim();
+  const d = { sistema: document.getElementById('div-sistema').value, principal: num('div-principal'), totalAmount: num('div-total'), parcelaAmount: num('div-parcela-val'),
+    totalParcelas: num('div-parcelas'), parcelasPagas: num('div-pagas'), taxaMensal: num('div-taxa-mensal'), parcelasBase: base };
+  el.textContent = `Saldo devedor com estes dados: ${brl(saldoDivida(d) || 0)}`;
 }
 
 function fecharDividaModal() {
@@ -331,9 +350,13 @@ function calcParcelaDivida() {
   if (principal > 0 && parcelas > 0) {
     if ((sistema === 'price' || sistema === 'sac') && taxaMensal > 0) {
       const taxa = taxaMensal / 100;
-      const pmt = calcPMT(principal, taxa, parcelas);
+      // Depois de uma amortização, o principal é o saldo que sobrou: divide só pelas parcelas seguintes
+      const base = document.getElementById('div-base-wrap').style.display === 'none' ? 0 : parseInt(document.getElementById('div-base').value) || 0;
+      const n = Math.max(1, parcelas - base);
+      // SAC: a 1ª parcela é a maior e elas vão caindo; Price: todas iguais
+      const pmt = sistema === 'sac' ? principal / n + principal * taxa : calcPMT(principal, taxa, n);
       document.getElementById('div-parcela-val').value = pmt.toFixed(2);
-      const totalComJuros = pmt * parcelas;
+      const totalComJuros = sistema === 'sac' ? principal + principal * taxa * (n + 1) / 2 : pmt * n;
       if (!document.getElementById('div-total').value || document.getElementById('div-total').dataset.auto === '1') {
         document.getElementById('div-total').value = totalComJuros.toFixed(2);
         document.getElementById('div-total').dataset.auto = '1';
@@ -372,9 +395,18 @@ function salvarDivida() {
   if (parcelaAmount <= 0) {
     if (sistema === 'price' && taxaMensal > 0) {
       parcelaAmount = calcPMT(principal, taxaMensal / 100, totalParcelas);
+    } else if (sistema === 'sac' && taxaMensal > 0) {
+      parcelaAmount = principal / totalParcelas + principal * taxaMensal / 100;
     } else {
       parcelaAmount = principal / totalParcelas;
     }
+  }
+
+  const usaBase = editId && document.getElementById('div-base-wrap').style.display !== 'none';
+  const baseTxt = usaBase ? String(document.getElementById('div-base').value).trim() : '';
+  if (baseTxt && !(Number.isInteger(Number(baseTxt)) && Number(baseTxt) >= 0 && Number(baseTxt) <= Math.min(parcelasPagas, totalParcelas))) {
+    toast('Parcelas pagas até a última amortização: use um número de 0 até as parcelas já pagas');
+    return;
   }
 
   const debtData = {
@@ -390,6 +422,7 @@ function salvarDivida() {
     const d = S.debts.find(x => x.id === editId);
     if (d) {
       Object.assign(d, debtData);
+      if (usaBase) { if (baseTxt) d.parcelasBase = Number(baseTxt); else delete d.parcelasBase; }
       d.updatedAt = new Date().toISOString();
     }
   } else {

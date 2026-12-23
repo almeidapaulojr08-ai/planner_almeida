@@ -40,7 +40,7 @@ const J = x => JSON.parse(JSON.stringify(x));
   const semTx = base(); delete semTx.transactions; await a.espera(); a.fb.escritas.length = 0; a.conectar(semTx);
   check('lançamentos ausentes: mantém na tela e avisa', a.S().transactions.length === 2 && /não vieram do servidor/.test(a.els['nao-salvo-banner'].firstChild.textContent));
   a.run('S.settings.y = 1; save()'); await a.espera();
-  check('e não regrava por cima', Object.keys(a.fb.escritas.at(-1)).join() === 'settings', a.fb.escritas);
+  check('e não regrava por cima', Object.keys(a.fb.escritas.at(-1)).every(k => k.startsWith('settings/')) && a.fb.escritas.at(-1)['settings/y'] === 1, a.fb.escritas);
   { const b = abrir(), cinco = base(); ['c', 'd', 'e'].forEach(k => { cinco.transactions[k] = tx(k); }); b.conectar(cinco); b.conectar(semTx); b.conectar({ ...semTx, transactions: { f: tx('f') } });
     check('chave recriada com 1 item (outro aparelho lançou) não apaga a cópia daqui', b.S().transactions.length === 5 && JSON.parse(b.cache.fincasal_v2).transactions.length === 5, b.S().transactions.length);
     b.conectar(cinco); check('voltando o servidor completo, segue o servidor de novo', b.S().transactions.length === 5 && b.run('_colecoesSumidas.length') === 0); }
@@ -52,7 +52,7 @@ const J = x => JSON.parse(JSON.stringify(x));
 
   console.log('D5 cache bloqueado');
   a = abrir(); a.fb.semCache = true; a.conectar(base()); a.run('S.settings.z = 1; save()'); await a.espera();
-  check('grava no Firebase mesmo assim', a.fb.escritas.some(e => e.settings));
+  check('grava no Firebase mesmo assim', a.fb.escritas.some(e => e['settings/z'] === 1));
 
   console.log('chaves e categorias');
   check('nome comum dá a mesma chave de sempre', a.run("getBudgetKey(2026, 11, 'Alimentação')") === '2026-12-Alimentação');
@@ -95,7 +95,7 @@ const J = x => JSON.parse(JSON.stringify(x));
   a = abrir(); a.conectar(base()); a.run('confirm = () => false');
   check('IA não exclui nem importa sem confirmação', /NÃO autorizou/.test(a.run("executeAITool('delete_transaction', { id: 'a' })")) && /NÃO autorizou/.test(a.run("executeAITool('import_fatura_text', { text: 'X 1,00', month: 12, year: 2026, accountId: 'c1' })")) && a.S().transactions.length === 2);
   check('IA com valor inválido não grava', /Não adicionei/.test(a.run("executeAITool('add_transaction', { desc: 'x', amount: 'abc', date: '2026-12-01' })")) && a.S().transactions.length === 2);
-  check('e-mail fora da lista não é ninguém', a.run("emailToUserKey('x@y.com')") === '' && a.run("emailToUserKey(' ALMEIDA.paulojr08@gmail.com')") === 'u1');
+  check('e-mail fora da lista não é ninguém', a.run("emailToUserKey('x@y.com')") === '' && a.run("emailToUserKey(' ' + Object.keys(USER_EMAILS)[0].toUpperCase())") === 'u1');
   await a.run('logout()'); check('sair limpa memória e cache', !a.S().transactions.length && !a.S().settings.apiKey && !a.cache.fincasal_v2 && a.run('firebaseReady') === false);
   a = abrir(); a.conectar(base()); a.run('marcarAppIniciado()'); a.fb.modo = 'excecao'; a.run('S.settings.q = 1; save()'); await a.run('logout()'); await a.espera();
   check('resposta atrasada do servidor depois de sair não traz os dados de volta', !a.S().transactions.length && !a.cache.fincasal_v2);

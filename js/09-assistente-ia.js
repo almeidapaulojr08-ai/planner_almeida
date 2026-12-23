@@ -151,6 +151,7 @@ ${accInfo}
 MÊS ATUAL (${MESES_FULL[curMonth]} ${curYear}):
 - Receitas: ${brl(totalRec)}
 - Despesas: ${brl(totalDesp)}
+- Aportes em investimento (não são despesa): ${brl(mTx.filter(ehAporte).reduce((s, t) => s + amountBrl(t), 0))}
 - ${mTx.length} transações
 
 DÍVIDAS:
@@ -389,6 +390,7 @@ function executeAITool(name, args) {
     const tipo = args.type || 'despesa';
     const q = args.query ? normDesc(args.query) : '';
     let txs = S.transactions.filter(t => t && t.date && t.type === tipo && !t.isTransfer && !isPgtoFatura(t) && !isParcelamentoFatura(t)
+      && (!ehAporte(t) || args.category || args.subcategory)   // aporte só entra se for pedido pela categoria
       && t.date >= args.start && t.date <= args.end);
     if (args.user)        txs = txs.filter(t => t.user === args.user);
     if (args.category)    txs = txs.filter(t => (t.category || '') === args.category);
@@ -764,17 +766,19 @@ function processChat(message) {
     const mTx = S.transactions.filter(t => txMonth(t, month, year));
     const rec = mTx.filter(t => t.type === 'receita' && !t.isTransfer).reduce((s, t) => s + amountBrl(t), 0);
     // Débito e saldo do mês: mesma conta dos cards do Painel (o que saiu da conta, com pagamento de fatura)
-    const despDeb = mTx.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s, t) => s + amountBrl(t), 0);
+    const despDeb = mTx.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)).reduce((s, t) => s + amountBrl(t), 0);
     const despCred = mTx.filter(t => ehGastoReal(t) && t.formaPgto === 'credito').reduce((s, t) => s + amountBrl(t), 0);
-    const inv = mTx.filter(t => t.type === 'investimento').reduce((s, t) => s + amountBrl(t), 0);
-    const saldo = rec - despDeb;
+    const inv = mTx.filter(t => t.type === 'investimento' || ehAporte(t)).reduce((s, t) => s + amountBrl(t), 0);
+    // O aporte não é despesa, mas saiu da conta: entra no saldo do mês, como no Painel
+    const aporteConta = mTx.filter(t => ehAporte(t) && t.formaPgto !== 'credito' && t.pago !== false).reduce((s, t) => s + amountBrl(t), 0);
+    const saldo = rec - despDeb - aporteConta;
     return `<b>Resumo de ${MESES_FULL[month]} ${year}</b><br><br>
 <table style="width:100%;border-collapse:collapse;font-size:13px;">
 <tr><td style="padding:6px 0;">Receitas</td><td style="text-align:right;color:#059669;font-weight:700;">${brl(rec)}</td></tr>
 <tr><td style="padding:6px 0;">Despesas (débito)</td><td style="text-align:right;color:#e11d48;font-weight:700;">${brl(despDeb)}</td></tr>
 <tr><td style="padding:6px 0;">Despesas (crédito)</td><td style="text-align:right;color:#e11d48;font-weight:700;">${brl(despCred)}</td></tr>
 <tr><td style="padding:6px 0;">Investimentos</td><td style="text-align:right;color:#2563eb;font-weight:700;">${brl(inv)}</td></tr>
-<tr style="border-top:2px solid var(--border);"><td style="padding:8px 0;font-weight:700;">Saldo (rec - desp débito)</td><td style="text-align:right;font-weight:800;color:${saldo >= 0 ? '#059669' : '#e11d48'};">${brl(saldo)}</td></tr>
+<tr style="border-top:2px solid var(--border);"><td style="padding:8px 0;font-weight:700;">Saldo (receitas - débito${aporteConta > 0 ? ' - investido' : ''})</td><td style="text-align:right;font-weight:800;color:${saldo >= 0 ? '#059669' : '#e11d48'};">${brl(saldo)}</td></tr>
 </table>
 ${mTx.length === 0 ? '<br><span style="color:var(--muted);">Nenhuma transação neste mês.</span>' : `<br><span style="color:var(--muted);">${mTx.length} transações no total.</span>`}`;
   }
@@ -919,7 +923,7 @@ ${txs.length > 15 ? '<br><span style="color:var(--muted);">Mostrando 15 de ' + t
 
   // ── INVESTIMENTOS ──
   if (n.includes('investimento') || n.includes('quanto investi')) {
-    const txs = S.transactions.filter(t => t.type === 'investimento');
+    const txs = S.transactions.filter(t => t.type === 'investimento' || ehAporte(t));
     const total = txs.reduce((s, t) => s + amountBrl(t), 0);
     const byCat = {};
     txs.forEach(t => byCat[t.category] = (byCat[t.category] || 0) + amountBrl(t));

@@ -570,14 +570,16 @@ function renderDashConta(ym, ymPrev) {
   const debitoYM = mTx.filter(t =>
     t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false
   );
-  const desp = debitoYM.reduce((s,t)=>s+amountBrl(t),0);
+  // Aporte é dinheiro guardado: sai da conta (entra no "No mês" do Saldo), mas não é despesa
+  const desp = debitoYM.filter(t => !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
+  const investido = debitoYM.filter(ehAporte).reduce((s,t)=>s+amountBrl(t),0);
 
   // Mês anterior
   const pRec   = pTx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
   const pDespDebito = pTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
   const pSaldo = pRec - pDespDebito;
   const debitoPrev = pTx.filter(t =>
-    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false
+    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)
   );
   const pDesp = debitoPrev.reduce((s,t)=>s+amountBrl(t),0);
 
@@ -629,7 +631,7 @@ function renderDashConta(ym, ymPrev) {
 
   // Despesas with percentage change and pending info
   document.getElementById('c-despesas').textContent = brl(desp);
-  const despN = debitoYM.length;
+  const despN = debitoYM.filter(t => !ehAporte(t)).length;
   // Pendente: débito pendente do mês (excl transferências, inclui Pgto Fatura)
   const debitoPendYM = mTx.filter(t =>
     t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago === false
@@ -637,7 +639,9 @@ function renderDashConta(ym, ymPrev) {
   const pendente = debitoPendYM.reduce((s,t)=>s+amountBrl(t),0);
   let despSub = `${despN} lançamentos`;
   if (pendente > 0) despSub = `${despN} lanç. · Pendente ${brl(pendente)}`;
+  if (investido > 0) despSub += ` · Investido ${brl(investido)}`;
   document.getElementById('c-despesas-n').textContent = despSub;
+  document.getElementById('c-despesas-n').style.whiteSpace = investido > 0 ? 'normal' : '';
   if (pDesp !== 0) {
     const pctD = ((desp - pDesp) / Math.abs(pDesp)) * 100;
     document.getElementById('c-despesas-pct').textContent = `${pctD >= 0 ? '+' : ''}${pctD.toFixed(1).replace('.', ',')}%`;
@@ -724,7 +728,7 @@ function renderCardBreakdowns(mTx) {
   // Despesas por banco: mesma conta do card Despesas (só o que já saiu, sem transferência)
   let despHtml = '';
   accToShow.forEach(a => {
-    const val = mTx.filter(t => t.accountId === a.id && t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
+    const val = mTx.filter(t => t.accountId === a.id && t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
     despHtml += bankRow(a.bank, val, '#e11d48');
   });
   document.getElementById('breakdown-despesas').innerHTML = despHtml;
@@ -778,8 +782,15 @@ function debCatDrill(cat) {
   renderDebitCatBreakdown(debCatTxCache);
 }
 
+// Aporte: despesa lançada como investimento (o débito que "Registrar aporte" cria na conta, por exemplo).
+// Tem cópia em reports/send_report.js: mudou aqui, muda lá.
+function ehAporte(t) {
+  if (t.type !== 'despesa' || t.isTransfer) return false;
+  return [t.category, t.subcategory].some(x => ['investimento', 'investimentos'].includes(String(x || '').trim().toLowerCase()));
+}
+
 function isExcludedFromChart(t) {
-  if (isPgtoFatura(t) || isParcelamentoFatura(t)) return true;
+  if (ehAporte(t) || isPgtoFatura(t) || isParcelamentoFatura(t)) return true;
   const sub = (t.subcategory || '').toLowerCase();
   const cat = (t.category || '').toLowerCase();
   if (sub === 'investimento' || sub === 'investimentos') return true;
@@ -866,7 +877,7 @@ function renderBarDash() {
     const tx = txByTitular(S.transactions.filter(t=>(t.date || '').startsWith(k)));
     // mesmos filtros dos cards Receitas e Despesas
     recs.push(tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0));
-    desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0));
+    desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0));
   }
 
   destroyChart('ch-bar-dash');
@@ -1105,7 +1116,12 @@ function confirmarConta(id) {
 }
 function confirmarTodas(ym) {
   const pend = txByTitular(S.transactions).filter(t => t.type === 'despesa' && t.pago === false && !t.confirmado && t.formaPgto !== 'credito' && !t.isTransfer && !isPgtoFatura(t) && (t.date || '').startsWith(ym));
-  pend.forEach(t => { const v = parseFloat((document.getElementById('conf-val-' + t.id) || {}).value); if (v > 0) t.amount = v; t.confirmado = true; t.updatedAt = new Date().toISOString(); });
+  if (!pend.length) return;
+  const digitado = t => { const v = parseFloat((document.getElementById('conf-val-' + t.id) || {}).value); return v > 0 ? v : null; };
+  const total = pend.reduce((s, t) => s + amountBrl({ ...t, amount: digitado(t) ?? t.amount }), 0);
+  const quando = ym.length === 4 ? `do ANO INTEIRO de ${ym}` : `de ${MESES_FULL[parseInt(ym.slice(5, 7)) - 1]} de ${ym.slice(0, 4)}`;
+  if (!confirm(`Confirmar ${pend.length} conta${pend.length !== 1 ? 's' : ''} ${quando}, no total de ${brl(total)}?`)) return;
+  pend.forEach(t => { const v = digitado(t); if (v) t.amount = v; t.confirmado = true; t.updatedAt = new Date().toISOString(); });
   save(); renderDashboard();
   toast(`✅ ${pend.length} conta${pend.length !== 1 ? 's' : ''} confirmada${pend.length !== 1 ? 's' : ''}`);
 }

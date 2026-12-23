@@ -135,7 +135,7 @@ function setHistPeriodo() {
   renderHistorico();
 }
 
-function getFilteredTxs() {
+function getFilteredTxs(comInvestimento) {
   const search   = (document.getElementById('fil-search')?.value || '').toLowerCase();
   const tipo     = document.getElementById('fil-tipo')?.value || '';
   const pagamento = document.getElementById('fil-pagamento')?.value || '';
@@ -144,7 +144,7 @@ function getFilteredTxs() {
   const dataDe   = document.getElementById('fil-data-de')?.value || '';
   const dataAte  = document.getElementById('fil-data-ate')?.value || '';
 
-  let txs = S.transactions.filter(t => t.type !== 'investimento');
+  let txs = S.transactions.filter(t => comInvestimento || t.type !== 'investimento');
 
   // Date range filter (takes priority over year/month pills)
   if (dataDe || dataAte) {
@@ -228,9 +228,10 @@ function renderHistorico(manterSelecao) {
 
   // Summary cards (exclui transferências — não são despesa/receita real)
   const rec  = txs.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
-  const desp = txs.filter(t=>t.type==='despesa' && !t.isTransfer && !isPgtoFatura(t) && !isParcelamentoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
+  const desp = txs.filter(t=>t.type==='despesa' && !t.isTransfer && !isPgtoFatura(t) && !isParcelamentoFatura(t) && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
   const pend = txs.filter(t=>t.type==='despesa' && t.pago===false && !t.isTransfer && !isPgtoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
-  const inv  = txs.filter(t=>t.type==='investimento').reduce((s,t)=>s+amountBrl(t),0);
+  // Aportes debitados da conta + lançamentos do tipo investimento (que não aparecem na lista)
+  const inv  = getFilteredTxs(true).filter(t=>t.type==='investimento' || ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
   document.getElementById('hist-sum-rec').textContent  = brl(rec);
   document.getElementById('hist-sum-desp').textContent = brl(desp);
   document.getElementById('hist-sum-pend').textContent = brl(pend);
@@ -253,7 +254,7 @@ function renderHistorico(manterSelecao) {
   const TRANSFER_CFG = { ic:'', clr:'#6366f1', sign:'', badgeBg:'var(--tint-indigo)', badgeTxt:'#4f46e5', label:'Transferência' };
 
   cards.innerHTML = txs.map(t => {
-    const s = t.isTransfer ? TRANSFER_CFG : TYPE_CFG[t.type];
+    const s = t.isTransfer ? TRANSFER_CFG : ehAporte(t) ? { ...TYPE_CFG.investimento, sign: '-' } : TYPE_CFG[t.type];
     const acc = S.accounts.find(a => a.id === t.accountId);
     const bankName = acc ? escapeHtml(bankOf(acc.bank).name) : '';
     const bankIcon = acc ? (acc.accountType === 'cartao' ? '<svg class="ico-sm"><use href="#i-dividas"/></svg>' : '<svg class="ico-sm"><use href="#i-contas"/></svg>') : '';
