@@ -43,7 +43,7 @@ function traduzErroAuth(e) {
     'auth/operation-not-allowed': 'Login por e-mail/senha não está ativado no Firebase.',
     'auth/invalid-login-credentials': 'E-mail ou senha incorretos'
   };
-  return '❌ ' + (m[e.code] || e.message || 'Erro ao entrar');
+  return (m[e.code] || e.message || 'Erro ao entrar');
 }
 
 async function doLogin() {
@@ -56,7 +56,7 @@ async function doLogin() {
   if (!email.includes('@')) { showErr('Use seu e-mail completo (ex: nome@dominio.com)'); return; }
   if (!db) { showErr('Sem conexão com o servidor. Tente recarregar.'); return; }
 
-  showErr('⏳ Entrando...', '#f59e0b');
+  showErr('Entrando…', '#f59e0b');
   try {
     await firebase.auth().signInWithEmailAndPassword(email, pass);
     // onAuthStateChanged cuida de mostrar o app
@@ -70,14 +70,14 @@ async function doLogin() {
         toast('✅ Conta criada! Você já está dentro.');
       } catch (e2) {
         if (e2.code === 'auth/email-already-in-use') {
-          showErr('❌ Senha incorreta');
+          showErr('Senha incorreta');
           document.getElementById('login-pass').value = '';
         } else {
           showErr(traduzErroAuth(e2));
         }
       }
     } else if (e.code === 'auth/wrong-password') {
-      showErr('❌ Senha incorreta');
+      showErr('Senha incorreta');
       document.getElementById('login-pass').value = '';
     } else {
       showErr(traduzErroAuth(e));
@@ -92,7 +92,7 @@ async function esqueciSenha() {
   if (!email || !email.includes('@')) { showErr('Digite seu e-mail acima primeiro', '#f59e0b'); return; }
   try {
     await firebase.auth().sendPasswordResetEmail(email);
-    showErr('📧 Link de redefinição enviado para ' + email, '#059669');
+    showErr('Link de redefinição enviado para ' + email, '#059669');
   } catch (e) { showErr(traduzErroAuth(e), '#e11d48'); }
 }
 

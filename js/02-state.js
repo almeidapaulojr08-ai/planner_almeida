@@ -84,7 +84,7 @@ function normalizeCustomCats(cc) {
   return cc;
 }
 
-const COLORS = ['#6366f1','#f59e0b','#10b981','#f43f5e','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#f97316','#84cc16','#06b6d4','#a855f7'];
+const COLORS = ['#4f5bd5','#0ea5b7','#e0912f','#8b6fd6','#3b82c4','#c2578f','#5f9e8f','#b7791f','#7c8aa5','#a855a0','#2f6f9f','#9a8c5a'];
 const MESES  = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 const MESES_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 

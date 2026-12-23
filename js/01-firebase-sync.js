@@ -37,7 +37,7 @@ function applyTheme(mode) {                       // mode: 'light' | 'dark' | 'a
   if (dark) document.documentElement.setAttribute('data-theme', 'dark');
   else document.documentElement.removeAttribute('data-theme');
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = dark ? '#121a2b' : '#6366f1';
+  if (meta) meta.content = dark ? '#0a1120' : '#0c1a36';
   const lbl = document.getElementById('theme-label');
   const tg = document.getElementById('theme-toggle');
   if (lbl) lbl.textContent = dark ? 'Modo claro' : 'Modo escuro';

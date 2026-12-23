@@ -76,13 +76,13 @@ function renderCategorias() {
               <option value="essencial" ${grupo === 'essencial' ? 'selected' : ''} style="color:#10b981;">Essencial</option>
               <option value="estilo" ${grupo === 'estilo' ? 'selected' : ''} style="color:#3b82f6;">Estilo de Vida</option>
             </select>
-            <button onclick="deleteCatDespesa('${cat}')" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+            <button onclick="deleteCatDespesa('${cat}')" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Excluir"><svg class="ico-sm"><use href="#i-x"/></svg></button>
           </div>
         </div>
         ${subs.length ? `<div style="margin-top:8px;padding-left:20px;display:flex;flex-wrap:wrap;gap:6px;">
           ${subs.map(s => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:4px 10px;font-size:12px;color:var(--text-2);">
             ${s}
-            <button onclick="deleteSubcat('${cat}','${s}')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 0 0 4px;" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+            <button onclick="deleteSubcat('${cat}','${s}')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:11px;padding:0 0 0 4px;" class="ico-btn" aria-label="Excluir"><svg class="ico-sm"><use href="#i-x"/></svg></button>
           </span>`).join('')}
         </div>` : ''}
       </div>`;
@@ -93,7 +93,7 @@ function renderCategorias() {
     const arr = catTab === 'receita' ? cats.receita : cats.investimento;
     arr.forEach((cat, i) => {
       const color = catTab === 'receita' ? '#10b981' : '#3b82f6';
-      const icon = catTab === 'receita' ? '💚' : '📈';
+      const icon = '';
       html += `<div class="card" style="padding:12px 18px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <div style="display:flex;align-items:center;gap:10px;">
@@ -101,7 +101,7 @@ function renderCategorias() {
             <input type="text" value="${escapeHtml(cat)}" onchange="renameSimpleCat('${catTab}',${i},this.value)"
               style="border:none;font-size:14px;font-weight:600;color:var(--text);background:transparent;padding:0;outline:none;width:250px;">
           </div>
-          <button onclick="deleteSimpleCat('${catTab}',${i})" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Fechar"><svg class="ico-sm"><use href="#i-x"/></svg></button>
+          <button onclick="deleteSimpleCat('${catTab}',${i})" style="background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px;color:#e11d48;" onmouseover="this.style.background='var(--tint-rose)'" onmouseout="this.style.background='none'" title="Excluir" class="ico-btn" aria-label="Excluir"><svg class="ico-sm"><use href="#i-x"/></svg></button>
         </div>
       </div>`;
     });
@@ -215,7 +215,7 @@ function renderCatsSemCadastro(despCats) {
       ${g.cat && !despCats[g.cat] ? `<button onclick="cadastrarCatSemCadastro(${i})" style="padding:6px 12px;background:var(--surface);color:var(--text-2);border:1px solid var(--border);border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">Cadastrar</button>` : ''}
     </div>`).join('');
   return `<div class="card" style="padding:14px 18px;border:1.5px dashed #f59e0b;">
-    <div style="font-weight:700;font-size:14px;color:#b45309;margin-bottom:4px;">⚠ Categorias sem cadastro</div>
+    <div style="font-weight:700;font-size:14px;color:#b45309;margin-bottom:4px;">Categorias sem cadastro</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Aparecem em lançamentos, mas não existem aqui (por isso surgem no filtro do Histórico).</div>
     ${rows}
   </div>`;
@@ -283,7 +283,7 @@ const ORC_GROUPS = {
     cats: ['Lazer','Vestuário','Assinaturas','Viagem','Games','Presente','Outros']
   },
   'Investimentos': {
-    color: '#8b5cf6', bg: '#f5f3ff', pct: 20,
+    color: '#8b5cf6', bg: 'var(--tint-indigo)', pct: 20,
     cats: ['Reserva','FGTS','Negócio','Renda Fixa','Ações / FIIs','Cripto','Previdência','Outro']
   }
 };
@@ -443,7 +443,7 @@ function renderOrcamento() {
 
     html += `<tr style="background:${group.bg};border-bottom:1px solid ${group.color}20;">
       <td style="padding:14px 16px;font-weight:800;color:${group.color};font-size:14px;">
-        <span style="margin-right:6px;">▼</span> ${groupName}
+        <svg class="ico-sm"><use href="#i-chevron-down"/></svg> ${groupName}
         <span style="font-size:12px;font-weight:500;color:var(--text-3);margin-left:8px;">(${group.pct}%)</span>
       </td>
       <td style="padding:14px 16px;text-align:right;font-weight:800;color:${group.color};">${brl(groupPlanejado)}</td>
@@ -487,7 +487,7 @@ function renderGraficos() {
   if (!emptyEl) {
     emptyEl = document.createElement('div');
     emptyEl.id = 'graf-empty'; emptyEl.className = 'empty-state';
-    emptyEl.innerHTML = '<div class="icon">📈</div><p style="font-weight:600;color:var(--text-3);">Sem despesas neste período</p><p style="font-size:13px;margin-top:4px;">Troque o período acima ou lance a primeira despesa.</p><button onclick="goto(\'nova\')" style="margin-top:12px;padding:10px 18px;background:#4f46e5;color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">Nova transação</button>';
+    emptyEl.innerHTML = '<div class="icon"><svg class="ico"><use href="#i-graficos"/></svg></div><p style="font-weight:600;color:var(--text-3);">Sem despesas neste período</p><p style="font-size:13px;margin-top:4px;">Troque o período acima ou lance a primeira despesa.</p><button onclick="goto(\'nova\')" style="margin-top:12px;padding:10px 18px;background:#4f46e5;color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">Nova transação</button>';
     document.getElementById('graf-periodo').closest('section').appendChild(emptyEl);
   }
   const chartCards = [...document.querySelectorAll('#page-graficos canvas')].map(c => c.closest('.card') || c.parentElement);
@@ -511,7 +511,7 @@ function renderDonutG(txs) {
   if (!ctx||!labels.length) return;
   charts['ch-donut-g'] = new Chart(ctx, {
     type:'doughnut',
-    data:{labels,datasets:[{data,backgroundColor:COLORS,borderWidth:2,borderColor:'#fff'}]},
+    data:{labels,datasets:[{data,backgroundColor:COLORS,borderWidth:2,borderColor:cssVar('--surface')}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
       plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11},padding:8}},
         tooltip:{callbacks:{label:c=>` ${c.label}: ${brl(c.raw)}`}}}}
@@ -536,8 +536,8 @@ function renderBarG(periodo) {
   charts['ch-bar-g']=new Chart(ctx,{
     type:'bar',
     data:{labels,datasets:[
-      {label:'Receitas',data:recs,backgroundColor:'#10b981',borderRadius:4},
-      {label:'Despesas',data:desps,backgroundColor:'#f43f5e',borderRadius:4},
+      {label:'Receitas',data:recs,backgroundColor:'#12a37c',borderRadius:4},
+      {label:'Despesas',data:desps,backgroundColor:'#dc4c68',borderRadius:4},
       {label:'Investimentos',data:invs,backgroundColor:'#6366f1',borderRadius:4}
     ]},
     options:{responsive:true,maintainAspectRatio:false,
@@ -584,7 +584,7 @@ function renderHorizG(txs) {
   if(!ctx||!sorted.length)return;
   charts['ch-horiz-g']=new Chart(ctx,{
     type:'bar',
-    data:{labels:sorted.map(([l])=>l),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:COLORS,borderRadius:4}]},
+    data:{labels:sorted.map(([l])=>l),datasets:[{data:sorted.map(([,v])=>v),backgroundColor:'#6366f1',borderRadius:4}]},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${brl(c.raw)}`}}},
       scales:{x:{grid:{color:cssVar('--chart-grid')},ticks:{callback:v=>v===0?'R$0':'R$'+v.toLocaleString('pt-BR')}},y:{grid:{display:false}}}}

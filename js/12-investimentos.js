@@ -3,14 +3,14 @@
 
 // ─── INVESTIMENTOS ────────────────────────────────────────────────────────────
 const TIPO_INVEST = {
-  reserva:    { label:'Reserva',           icon:'🏦', bg:'var(--tint-green)', color:'var(--on-green)' },
-  fgts:       { label:'FGTS',             icon:'🏛️', bg:'var(--tint-blue)', color:'var(--on-blue)' },
-  negocio:    { label:'Negócio / Retorno', icon:'🏢', bg:'var(--tint-amber)', color:'var(--on-amber)' },
-  renda_fixa: { label:'Renda Fixa',       icon:'📄', bg:'#f0fdf4', color:'#166534' },
-  acoes:      { label:'Ações / FIIs',     icon:'📈', bg:'var(--tint-indigo)', color:'#4f46e5' },
-  cripto:     { label:'Cripto',           icon:'₿',  bg:'#fefce8', color:'#a16207' },
-  previdencia:{ label:'Previdência',     icon:'🛡️', bg:'#fdf2f8', color:'#9d174d' },
-  outro:      { label:'Outro',            icon:'💼', bg:'var(--surface-2)', color:'var(--text-2)' }
+  reserva:    { label:'Reserva',           icon:'<svg class="ico"><use href="#i-shield"/></svg>', bg:'var(--tint-green)', color:'var(--on-green)' },
+  fgts:       { label:'FGTS',             icon:'<svg class="ico"><use href="#i-contas"/></svg>', bg:'var(--tint-blue)', color:'var(--on-blue)' },
+  negocio:    { label:'Negócio / Retorno', icon:'<svg class="ico"><use href="#i-briefcase"/></svg>', bg:'var(--tint-amber)', color:'var(--on-amber)' },
+  renda_fixa: { label:'Renda Fixa',       icon:'<svg class="ico"><use href="#i-file"/></svg>', bg:'var(--tint-green)', color:'var(--on-green)' },
+  acoes:      { label:'Ações / FIIs',     icon:'<svg class="ico"><use href="#i-trend-up"/></svg>', bg:'var(--tint-indigo)', color:'#4f46e5' },
+  cripto:     { label:'Cripto',           icon:'<svg class="ico"><use href="#i-coins"/></svg>',  bg:'var(--tint-amber)', color:'var(--on-amber)' },
+  previdencia:{ label:'Previdência',     icon:'<svg class="ico"><use href="#i-shield"/></svg>', bg:'var(--tint-rose)', color:'var(--on-rose)' },
+  outro:      { label:'Outro',            icon:'<svg class="ico"><use href="#i-briefcase"/></svg>', bg:'var(--surface-2)', color:'var(--text-2)' }
 };
 
 function renderInvestimentos() {
@@ -117,7 +117,7 @@ function renderInvestimentos() {
         <div style="margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
             <span style="font-size:12px;font-weight:700;color:var(--text-2);">Retorno do investimento</span>
-            <span style="font-size:12px;font-weight:800;color:${jaLucro ? '#059669' : '#4f46e5'};">${jaLucro ? '✅ DANDO LUCRO!' : mesesFaltam + ' meses restantes'}</span>
+            <span style="font-size:12px;font-weight:800;color:${jaLucro ? '#059669' : '#4f46e5'};">${jaLucro ? 'Dando lucro' : mesesFaltam + ' meses restantes'}</span>
           </div>
           <div style="height:10px;background:var(--border);border-radius:5px;overflow:hidden;margin-bottom:6px;">
             <div style="height:100%;background:${jaLucro ? '#059669' : '#2563eb'};border-radius:5px;width:${pctPago}%;transition:width 0.3s;"></div>
@@ -181,7 +181,7 @@ function renderInvestimentos() {
         <div style="margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
             <span style="font-size:12px;font-weight:700;color:var(--text-2);">${inv.prevTipo || 'VGBL'} · Taxa Admin: ${inv.prevTaxaAdmin || 0}%/ano</span>
-            <span style="font-size:12px;font-weight:700;color:${rendBruto >= 0 ? '#059669' : '#e11d48'};">${rendBruto >= 0 ? '📈' : '📉'} ${pctRend.toFixed(2)}% acumulado</span>
+            <span style="font-size:12px;font-weight:700;color:${rendBruto >= 0 ? '#059669' : '#e11d48'};">${rendBruto >= 0 ? '+' : ''}${pctRend.toFixed(2)}% acumulado</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">
             <div>
@@ -222,7 +222,7 @@ function renderInvestimentos() {
         <div style="margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;">
           <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
             <span style="font-size:12px;font-weight:700;color:var(--text-2);">Detalhes Cripto${comprasLabel ? ' · ' + comprasLabel : ''}</span>
-            <span style="font-size:12px;font-weight:800;color:${lucroBRL >= 0 ? '#059669' : '#e11d48'};">${lucroBRL >= 0 ? '📈 Valorizando' : '📉 Desvalorizando'}</span>
+            <span style="font-size:12px;font-weight:800;color:${lucroBRL >= 0 ? '#059669' : '#e11d48'};">${lucroBRL >= 0 ? 'Valorizando' : 'Desvalorizando'}</span>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px;">
             <div>
@@ -262,7 +262,7 @@ function renderInvestimentos() {
     }
 
     // Objetivo
-    let objHtml = inv.objetivo ? `<span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">🎯 ${inv.objetivo}</span>` : '';
+    let objHtml = inv.objetivo ? `<span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">${inv.objetivo}</span>` : '';
 
     // Histórico de rendimentos
     const nRend = (inv.rendimentos || []).length;
@@ -976,7 +976,7 @@ function calcDiffSaldo() {
     el.style.display = 'block';
     el.style.background = isPos ? 'var(--tint-green)' : 'var(--tint-rose)';
     el.style.color = isPos ? '#059669' : '#e11d48';
-    el.innerHTML = `${isPos ? '📈 Rendimento' : '📉 Variação'}: <span style="font-size:16px;">${isPos ? '+' : ''}${brl(diff)}</span>`;
+    el.innerHTML = `${isPos ? 'Rendimento' : 'Variação'}: <span style="font-size:16px;">${isPos ? '+' : ''}${brl(diff)}</span>`;
   } else {
     el.style.display = 'none';
   }
@@ -1086,8 +1086,8 @@ let catChartMode = 'despesa';
 
 function setCatChartMode(mode) {
   catChartMode = mode;
-  document.getElementById('cat-ch-despesa').style.cssText = `padding:4px 12px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;${mode==='despesa'?'background:#4f46e5;color:white;':'background:transparent;color:#64748b;'}`;
-  document.getElementById('cat-ch-receita').style.cssText = `padding:4px 12px;border-radius:6px;border:none;font-size:12px;font-weight:600;cursor:pointer;${mode==='receita'?'background:#059669;color:white;':'background:transparent;color:#64748b;'}`;
+  document.getElementById('cat-ch-despesa').className = 'tf-btn' + (mode === 'despesa' ? ' tf-active' : '');
+  document.getElementById('cat-ch-receita').className = 'tf-btn' + (mode === 'receita' ? ' tf-active' : '');
   renderCatStackedChart();
 }
 

@@ -56,8 +56,8 @@ function refreshHistContaFilter() {
   contaSel.innerHTML = '<option value="">Todas Contas</option>' +
     filtered.map(a => {
       const b = BANKS[a.bank];
-      const icon = a.accountType === 'cartao' ? '💳' : '🏦';
-      return `<option value="${a.id}">${icon} ${b ? b.name : a.bank} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
+      const icon = a.accountType === 'cartao' ? 'Cartão' : 'Conta';
+      return `<option value="${a.id}">${icon} · ${b ? b.name : a.bank} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
     }).join('');
   if (prevConta && filtered.some(a => a.id === prevConta)) contaSel.value = prevConta;
 }
@@ -235,15 +235,15 @@ function renderHistorico() {
   const TYPE_CFG = {
     receita:      { ic:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>', clr:'#059669', sign:'+', badgeBg:'var(--tint-green)', badgeTxt:'var(--on-green)', label:'Receita' },
     despesa:      { ic:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>', clr:'#e11d48', sign:'-', badgeBg:'var(--tint-rose)', badgeTxt:'var(--on-rose)', label:'Despesa' },
-    investimento: { ic:'🐷', clr:'#2563eb', sign:'+', badgeBg:'var(--tint-blue)', badgeTxt:'var(--on-blue)', label:'Investimento' }
+    investimento: { ic:'', clr:'#2563eb', sign:'+', badgeBg:'var(--tint-blue)', badgeTxt:'var(--on-blue)', label:'Investimento' }
   };
-  const TRANSFER_CFG = { ic:'🔄', clr:'#6366f1', sign:'', badgeBg:'var(--tint-indigo)', badgeTxt:'#4f46e5', label:'Transferência' };
+  const TRANSFER_CFG = { ic:'', clr:'#6366f1', sign:'', badgeBg:'var(--tint-indigo)', badgeTxt:'#4f46e5', label:'Transferência' };
 
   cards.innerHTML = txs.map(t => {
     const s = t.isTransfer ? TRANSFER_CFG : TYPE_CFG[t.type];
     const acc = S.accounts.find(a => a.id === t.accountId);
     const bankName = acc ? (BANKS[acc.bank]?.name || acc.bank) : '';
-    const bankIcon = acc ? (acc.accountType === 'cartao' ? '💳' : '🏦') : '';
+    const bankIcon = acc ? (acc.accountType === 'cartao' ? '<svg class="ico-sm"><use href="#i-dividas"/></svg>' : '<svg class="ico-sm"><use href="#i-contas"/></svg>') : '';
     const catLabel = t.category + (t.subcategory ? ' › ' + t.subcategory : '');
     const pagoTag = t.type === 'despesa'
       ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${t.pago===false?'var(--tint-amber)':'var(--tint-green)'};color:${t.pago===false?'var(--on-amber)':'var(--on-green)'};margin-left:6px;">${t.pago===false?'Pendente':'Paga'}</span>`
@@ -262,10 +262,10 @@ function renderHistorico() {
           <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${s.badgeBg};color:${s.badgeTxt};">${s.label}</span>
           <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--surface-2);color:var(--text-2);">${catLabel}</span>
           ${t.formaPgto ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg);color:var(--muted);">${t.formaPgto==='credito'?'Crédito':'Débito'}</span>` : ''}
-          ${t.parcela ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">🔄 ${t.parcela}</span>` : ''}
-          ${t.custoTipo ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${t.custoTipo==='fixo'?'var(--tint-indigo)':'#fff7ed'};color:${t.custoTipo==='fixo'?'#4f46e5':'#c2410c'};">${t.custoTipo==='fixo'?'📌 Fixo':'📊 Variável'}</span>` : ''}
-          ${t.recorrente ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-green);color:#15803d;">🔁 Recorrente</span>` : ''}
-          ${t.compartilhada ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-pink);color:#be185d;" title="Dividida 50/50 no acerto do mês">👥 Casal</span>` : ''}
+          ${t.parcela ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-amber);color:var(--on-amber);">${t.parcela}</span>` : ''}
+          ${t.custoTipo ? `<span style="font-size:11px;padding:2px 8px;border-radius:20px;background:${t.custoTipo==='fixo'?'var(--tint-indigo)':'#fff7ed'};color:${t.custoTipo==='fixo'?'#4f46e5':'#c2410c'};">${t.custoTipo==='fixo'?'Fixo':'Variável'}</span>` : ''}
+          ${t.recorrente ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-green);color:#15803d;">Recorrente</span>` : ''}
+          ${t.compartilhada ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--tint-pink);color:#be185d;" title="Dividida 50/50 no acerto do mês">Casal</span>` : ''}
         </div>
       </div>
       <div style="text-align:right;flex-shrink:0;">
@@ -440,14 +440,14 @@ function renderFaturaDetail() {
       const bancoNome = conta ? `${BANKS[conta.bank]?.name || conta.bank} — ${conta.label}` : '—';
       const parcialTag = (p.desc||'').includes('(Parcial)') ? ' <span style="color:#d97706;font-weight:700;">(Parcial)</span>' : '';
       return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #d1fae5;font-size:12px;">
-        <span style="color:var(--text-2);">🏦 ${bancoNome}${parcialTag}<br><span style="color:var(--muted);font-size:11px;">📅 ${fmtDate(p.date)}</span></span>
+        <span style="color:var(--text-2);">${bancoNome}${parcialTag}<br><span style="color:var(--muted);font-size:11px;">${fmtDate(p.date)}</span></span>
         <span style="color:#059669;font-weight:700;">${brl(Math.abs(p.amount||0))}</span>
       </div>`;
     }).join('');
     const restante = Math.max(0, total - totalPago);
     const statusLabel = faturaPagaIntegral
-      ? `<span style="color:#059669;">✅ Fatura paga</span>`
-      : `<span style="color:#d97706;">⚠️ Parcialmente paga — restante ${brl(restante)}</span>`;
+      ? `<span style="color:#059669;">Fatura paga</span>`
+      : `<span style="color:#d97706;">Parcialmente paga — restante ${brl(restante)}</span>`;
     infoEl.innerHTML = `<div style="border:2px solid #a7f3d0;background:var(--tint-green);border-radius:12px;padding:12px 16px;">
       <p style="font-size:13px;font-weight:700;margin-bottom:4px;">${statusLabel}</p>
       <p style="font-size:11px;color:var(--text-3);margin-bottom:4px;">Pago: <b>${brl(totalPago)}</b> de ${brl(total)}</p>
@@ -456,7 +456,7 @@ function renderFaturaDetail() {
     infoEl.style.display = 'block';
   } else if (faturaPagaSemRegistro) {
     infoEl.innerHTML = `<div style="border:2px solid #bfdbfe;background:var(--tint-blue);border-radius:12px;padding:12px 16px;">
-      <p style="font-size:13px;font-weight:700;color:#1d4ed8;">ℹ️ Fatura marcada como paga (sem registro de pagamento)</p>
+      <p style="font-size:13px;font-weight:700;color:#1d4ed8;">Fatura marcada como paga (sem registro de pagamento)</p>
       <p style="font-size:11px;color:var(--text-3);margin-top:4px;">Todos os lançamentos estão marcados como pagos, mas não há transação de Pgto Fatura. Pode ter sido importada já quitada.</p>
     </div>`;
     infoEl.style.display = 'block';
@@ -488,8 +488,8 @@ function renderFaturaDetail() {
 
   itemsEl.innerHTML = txs.map(t => {
     const val = amountBrl(t);
-    const parcelaTag = t.parcela ? `<span style="color:#4f46e5;font-weight:600;"> · 🔄 ${t.parcela}</span>` : '';
-    const custoTag = t.custoTipo ? ` · ${t.custoTipo==='fixo'?'📌 Fixo':'📊 Var'}` : '';
+    const parcelaTag = t.parcela ? `<span style="color:#4f46e5;font-weight:600;"> · ${t.parcela}</span>` : '';
+    const custoTag = t.custoTipo ? ` · ${t.custoTipo==='fixo'?'Fixo':'Variável'}` : '';
     return `<div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bg);gap:10px;">
       <div style="flex:1;min-width:0;">
         <p style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(t.desc)}</p>
@@ -509,12 +509,8 @@ let fatPgtoTipo = 'integral';
 function setFatPgtoTipo(tipo) {
   fatPgtoTipo = tipo;
   const isIntegral = tipo === 'integral';
-  document.getElementById('fat-tipo-integral').style.border = isIntegral ? '2px solid #059669' : '2px solid #e2e8f0';
-  document.getElementById('fat-tipo-integral').style.background = isIntegral ? 'var(--tint-green)' : 'var(--surface)';
-  document.getElementById('fat-tipo-integral').style.color = isIntegral ? '#059669' : 'var(--text-3)';
-  document.getElementById('fat-tipo-parcial').style.border = !isIntegral ? '2px solid #f59e0b' : '2px solid #e2e8f0';
-  document.getElementById('fat-tipo-parcial').style.background = !isIntegral ? '#fffbeb' : 'var(--surface)';
-  document.getElementById('fat-tipo-parcial').style.color = !isIntegral ? '#d97706' : 'var(--text-3)';
+  document.getElementById('fat-tipo-integral').className = 'opt-btn' + (isIntegral ? ' is-on' : '');
+  document.getElementById('fat-tipo-parcial').className = 'opt-btn' + (!isIntegral ? ' is-on' : '');
   document.getElementById('fat-valor-parcial-row').style.display = isIntegral ? 'none' : 'block';
   if (!isIntegral) {
     const totalEl = document.getElementById('fat-total');
@@ -621,8 +617,8 @@ function filtrarContasImport() {
   const filtered = titular ? S.accounts.filter(a => a.owner === titular) : S.accounts;
   sel.innerHTML = filtered.map(a => {
     const b = BANKS[a.bank] || { name: a.bank };
-    const icon = a.accountType === 'cartao' ? '💳' : '🏦';
-    return `<option value="${a.id}">${icon} ${b.name} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
+    const icon = a.accountType === 'cartao' ? 'Cartão' : 'Conta';
+    return `<option value="${a.id}">${icon} · ${b.name} — ${escapeHtml(a.label)} [${escapeHtml(a.owner)}]</option>`;
   }).join('');
 }
 

@@ -16,8 +16,8 @@ let tipoContaAtual = 'corrente';
 function setContaTab(tab) {
   contaTabAtual = tab;
   const isConta = tab === 'conta';
-  document.getElementById('cm-tab-conta').style.cssText  = `padding:10px;border-radius:10px;border:2px solid ${isConta?'#4f46e5':'var(--border)'};background:${isConta?'var(--tint-indigo)':'var(--surface)'};color:${isConta?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:14px;cursor:pointer;`;
-  document.getElementById('cm-tab-cartao').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${!isConta?'#4f46e5':'var(--border)'};background:${!isConta?'var(--tint-indigo)':'var(--surface)'};color:${!isConta?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:14px;cursor:pointer;`;
+  document.getElementById('cm-tab-conta').className = 'opt-btn' + (isConta ? ' is-on' : '');
+  document.getElementById('cm-tab-cartao').className = 'opt-btn' + (!isConta ? ' is-on' : '');
   document.getElementById('cm-fields-conta').style.display  = isConta  ? 'block' : 'none';
   document.getElementById('cm-fields-cartao').style.display = !isConta ? 'block' : 'none';
 }
@@ -25,8 +25,8 @@ function setContaTab(tab) {
 function setTipoConta(tipo) {
   tipoContaAtual = tipo;
   const isC = tipo === 'corrente';
-  document.getElementById('cm-tipo-corrente').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${isC?'#4f46e5':'var(--border)'};background:${isC?'var(--tint-indigo)':'var(--surface)'};color:${isC?'#4f46e5':'var(--text-3)'};font-weight:600;font-size:13px;cursor:pointer;`;
-  document.getElementById('cm-tipo-poupanca').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${!isC?'#4f46e5':'var(--border)'};background:${!isC?'var(--tint-indigo)':'var(--surface)'};color:${!isC?'#4f46e5':'var(--text-3)'};font-weight:600;font-size:13px;cursor:pointer;`;
+  document.getElementById('cm-tipo-corrente').className = 'opt-btn' + (isC ? ' is-on' : '');
+  document.getElementById('cm-tipo-poupanca').className = 'opt-btn' + (!isC ? ' is-on' : '');
 }
 
 function renderContaCard(a) {
@@ -67,12 +67,12 @@ function renderContas() {
   const elC = document.getElementById('contas-list');
   elC.innerHTML = contas.length
     ? contas.map(renderContaCard).join('')
-    : `<div class="empty-state" style="padding:28px 16px;"><div class="icon">🏦</div><p style="font-weight:600;color:var(--text-3);">Nenhuma conta ainda</p><p style="font-size:13px;margin-top:4px;">Cadastre a conta corrente ou carteira de cada um pra acompanhar os saldos.</p><button onclick="abrirModalConta()" style="margin-top:12px;padding:10px 18px;background:#4f46e5;color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">Adicionar conta</button></div>`;
+    : `<div class="empty-state" style="padding:28px 16px;"><div class="icon"><svg class="ico"><use href="#i-contas"/></svg></div><p style="font-weight:600;color:var(--text-3);">Nenhuma conta ainda</p><p style="font-size:13px;margin-top:4px;">Cadastre a conta corrente ou carteira de cada um pra acompanhar os saldos.</p><button onclick="abrirModalConta()" style="margin-top:12px;padding:10px 18px;background:#4f46e5;color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">Adicionar conta</button></div>`;
 
   const elK = document.getElementById('cartoes-list');
   elK.innerHTML = cartoes.length
     ? cartoes.map(renderContaCard).join('')
-    : `<div class="empty-state" style="padding:28px 16px;"><div class="icon">💳</div><p style="font-weight:600;color:var(--text-3);">Nenhum cartão ainda</p><p style="font-size:13px;margin-top:4px;">Com o cartão cadastrado, as faturas fecham e vencem nas datas certas.</p><button onclick="abrirModalConta()" style="margin-top:12px;padding:10px 18px;background:#4f46e5;color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">Adicionar cartão</button></div>`;
+    : `<div class="empty-state" style="padding:28px 16px;"><div class="icon"><svg class="ico"><use href="#i-dividas"/></svg></div><p style="font-weight:600;color:var(--text-3);">Nenhum cartão ainda</p><p style="font-size:13px;margin-top:4px;">Com o cartão cadastrado, as faturas fecham e vencem nas datas certas.</p><button onclick="abrirModalConta()" style="margin-top:12px;padding:10px 18px;background:#4f46e5;color:white;border:none;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;">Adicionar cartão</button></div>`;
 }
 
 // Carrega bancos customizados salvos no state

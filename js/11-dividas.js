@@ -726,7 +726,7 @@ function abrirTabelaAmort(id) {
   const tbody = document.getElementById('amort-tbody');
   tbody.innerHTML = tabela.map(r => {
     const isPago = r.pago;
-    const rowBg = isPago ? 'background:#f0fdf4;' : '';
+    const rowBg = isPago ? 'background:var(--tint-green);' : '';
     return `<tr style="border-bottom:1px solid var(--surface-2);${rowBg}">
       <td style="padding:8px 12px;text-align:center;font-weight:600;">${r.n}</td>
       <td style="padding:8px 12px;text-align:center;">${formatDateBR(r.vencimento)}</td>
@@ -967,7 +967,7 @@ function calcSimulacao() {
   const econJuros = totalJurosAntes - totalJurosDepois;
   document.getElementById('simul-economia').innerHTML = `
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-      <span style="font-size:24px;">💰</span>
+      <span class="kpi-ico is-pos"><svg class="ico-sm"><use href="#i-coins"/></svg></span>
       <div>
         <p style="font-size:16px;font-weight:800;color:#059669;">Economia de juros: ${brl(econJuros)}</p>
         <p style="font-size:13px;color:var(--text-3);">

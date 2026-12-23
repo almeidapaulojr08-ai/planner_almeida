@@ -81,7 +81,7 @@ function renderVencimentos() {
 
   const grid = document.getElementById('venc-grid');
   if (!contas.length) {
-    grid.innerHTML = `<div class="empty-state" style="padding:36px 16px;"><div class="icon">📅</div>
+    grid.innerHTML = `<div class="empty-state" style="padding:36px 16px;"><div class="icon"><svg class="ico"><use href="#i-calendar"/></svg></div>
       <p style="font-weight:600;color:var(--text-3);">Nenhuma conta fixa de ${escapeHtml(vencUser)} ainda</p>
       <p style="font-size:13px;margin-top:4px;">Cadastre abaixo as contas que vencem todo mês (escola, luz, cartões…).</p></div>`;
   } else {
@@ -94,7 +94,7 @@ function renderVencimentos() {
       ${meses.map(ym => `<th style="${th}${ym === ymAtual ? 'color:#4f46e5;' : ''}">${MESES[parseInt(ym.slice(5)) - 1]}</th>`).join('')}
     </tr></thead><tbody>`;
     contas.forEach(c => {
-      html += `<tr><td style="${td}text-align:left;font-weight:600;color:var(--text);${sticky}" onclick="abrirContaFixa('${c.id}')" title="Editar conta">${escapeHtml(c.nome)}${c.tipo === 'cartao' ? ' <span style="font-size:11px;color:var(--muted);">💳</span>' : ''}</td>
+      html += `<tr><td style="${td}text-align:left;font-weight:600;color:var(--text);${sticky}" onclick="abrirContaFixa('${c.id}')" title="Editar conta">${escapeHtml(c.nome)}${c.tipo === 'cartao' ? ' <svg class="ico-sm ico-meta" aria-label="Cartão"><use href="#i-dividas"/></svg>' : ''}</td>
         <td style="${td}text-align:center;cursor:default;"><span style="display:inline-block;min-width:26px;padding:2px 6px;border-radius:6px;background:var(--tint-green);color:#059669;font-weight:700;font-size:12px;">${c.dia || '—'}</span></td>`;
       meses.forEach((ym, i) => {
         const cel = vencCelula(c, ym);

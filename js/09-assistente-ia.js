@@ -533,7 +533,7 @@ function showChatFilePreview() {
   const nameEl = document.getElementById('chat-file-name');
   if (_chatFileName) {
     const isImage = _chatFileContent && _chatFileContent.type === 'image';
-    nameEl.textContent = `📎 ${_chatFileName}` + (isImage ? ' (imagem)' : '');
+    nameEl.textContent = `${_chatFileName}` + (isImage ? ' (imagem)' : '');
     preview.style.display = 'block';
   }
 }
@@ -554,7 +554,7 @@ async function sendChat() {
   const fileName = _chatFileName;
   clearChatFile();
 
-  const displayMsg = msg + (fileName ? ` 📎 ${fileName}` : '');
+  const displayMsg = msg + (fileName ? ` · ${fileName}` : '');
   addBubble('user', displayMsg);
   const sugg = document.getElementById('chat-suggestions');
   if (sugg) sugg.style.display = 'none';
@@ -1292,7 +1292,7 @@ function addBubble(role, text) {
     const txt = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
     div.innerHTML = `<div class="bubble-user">${txt}</div>`;
   } else {
-    div.innerHTML = `<div style="width:32px;height:32px;background:var(--tint-indigo);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🤖</div><div class="bubble-ai">${text}</div>`;
+    div.innerHTML = `<div class="chat-avatar"><svg class="ico-sm"><use href="#i-chat"/></svg></div><div class="bubble-ai">${text}</div>`;
   }
   c.appendChild(div);
   c.scrollTop = c.scrollHeight;
@@ -1304,7 +1304,7 @@ function addTyping() {
   const div = document.createElement('div');
   div.id = id;
   div.style.cssText = 'display:flex;gap:10px;align-items:flex-start;';
-  div.innerHTML = `<div style="width:32px;height:32px;background:var(--tint-indigo);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🤖</div>
+  div.innerHTML = `<div class="chat-avatar"><svg class="ico-sm"><use href="#i-chat"/></svg></div>
     <div class="bubble-ai"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;
   c.appendChild(div);
   c.scrollTop = c.scrollHeight;

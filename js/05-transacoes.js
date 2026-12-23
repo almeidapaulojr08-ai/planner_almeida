@@ -50,8 +50,8 @@ let custoTipo = 'variavel';
 function setFormaPgto(tipo) {
   formaPgto = tipo;
   const isD = tipo === 'debito';
-  document.getElementById('btn-debito').style.cssText  = `padding:12px;border-radius:10px;border:2px solid ${isD?'#4f46e5':'var(--border)'};background:${isD?'var(--tint-indigo)':'var(--surface)'};color:${isD?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:14px;cursor:pointer;`;
-  document.getElementById('btn-credito').style.cssText = `padding:12px;border-radius:10px;border:2px solid ${!isD?'#4f46e5':'var(--border)'};background:${!isD?'var(--tint-indigo)':'var(--surface)'};color:${!isD?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:14px;cursor:pointer;`;
+  document.getElementById('btn-debito').className = 'opt-btn' + (isD ? ' is-on' : '');
+  document.getElementById('btn-credito').className = 'opt-btn' + (!isD ? ' is-on' : '');
   refreshContaSelect(isD ? 'conta' : 'cartao');
   refreshFaturaForm();
   // Show/hide parcelamento (only for crédito)
@@ -121,8 +121,8 @@ function toggleParcelas() {
 function setCustoTipo(tipo) {
   custoTipo = tipo;
   const isF = tipo === 'fixo';
-  document.getElementById('btn-custo-fixo').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${isF?'#4f46e5':'var(--border)'};background:${isF?'var(--tint-indigo)':'var(--surface)'};color:${isF?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:13px;cursor:pointer;`;
-  document.getElementById('btn-custo-variavel').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${!isF?'#4f46e5':'var(--border)'};background:${!isF?'var(--tint-indigo)':'var(--surface)'};color:${!isF?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:13px;cursor:pointer;`;
+  document.getElementById('btn-custo-fixo').className = 'opt-btn' + (isF ? ' is-on' : '');
+  document.getElementById('btn-custo-variavel').className = 'opt-btn' + (!isF ? ' is-on' : '');
 }
 
 // Auto-detect custoTipo based on category
@@ -251,7 +251,7 @@ function applySuggestion(i) {
   const valor = document.getElementById('f-valor');
   if (!valor.value && t.amount) valor.value = Number(t.amount).toFixed(2);
   const hint = document.getElementById('f-desc-hint');
-  hint.innerHTML = '✨ Preenchido pelo histórico: <b style="color:var(--text-2)">' + escapeHtml(suggestMeta(t)) + '</b>' +
+  hint.innerHTML = 'Preenchido pelo histórico: <b style="color:var(--text-2)">' + escapeHtml(suggestMeta(t)) + '</b>' +
     (e.count > 1 ? ` · ${e.count} lançamentos` : '') + ' — confira e ajuste se precisar.';
   hint.style.display = 'block';
   valor.focus(); valor.select();
@@ -459,7 +459,7 @@ function del(id) {
     const ehParcela = !!(t && ((t.parcelaTotal && t.parcelaTotal > 1) || xn));
     if (ehParcela) {
       const desc = (t.desc || '').replace(/\s*\(\d+\/\d+\)\s*$/, '').trim() || 'transação';
-      aviso.innerHTML = `⚠️ Esta é a parcela <strong>${xn || '?'}</strong> de um parcelamento: «${desc}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
+      aviso.innerHTML = `Esta é a parcela <strong>${xn || '?'}</strong> de um parcelamento: «${desc}». Excluir esta parcela? As outras parcelas <strong>NÃO</strong> serão afetadas.`;
       aviso.style.display = 'block';
     } else {
       aviso.style.display = 'none';
@@ -598,8 +598,8 @@ function onEditCatChange() {
 function setEditFormaPgto(tipo) {
   editFormaPgto = tipo;
   const isD = tipo === 'debito';
-  document.getElementById('ed-btn-debito').style.cssText  = `padding:10px;border-radius:10px;border:2px solid ${isD?'#4f46e5':'var(--border)'};background:${isD?'var(--tint-indigo)':'var(--surface)'};color:${isD?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:13px;cursor:pointer;`;
-  document.getElementById('ed-btn-credito').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${!isD?'#4f46e5':'var(--border)'};background:${!isD?'var(--tint-indigo)':'var(--surface)'};color:${!isD?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:13px;cursor:pointer;`;
+  document.getElementById('ed-btn-debito').className = 'opt-btn' + (isD ? ' is-on' : '');
+  document.getElementById('ed-btn-credito').className = 'opt-btn' + (!isD ? ' is-on' : '');
   onEditTypeChange();
 }
 
@@ -607,8 +607,8 @@ let editCustoTipo = 'variavel';
 function setEditCustoTipo(tipo) {
   editCustoTipo = tipo;
   const isF = tipo === 'fixo';
-  document.getElementById('ed-btn-custo-fixo').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${isF?'#4f46e5':'var(--border)'};background:${isF?'var(--tint-indigo)':'var(--surface)'};color:${isF?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:13px;cursor:pointer;`;
-  document.getElementById('ed-btn-custo-variavel').style.cssText = `padding:10px;border-radius:10px;border:2px solid ${!isF?'#4f46e5':'var(--border)'};background:${!isF?'var(--tint-indigo)':'var(--surface)'};color:${!isF?'#4f46e5':'var(--text-3)'};font-weight:700;font-size:13px;cursor:pointer;`;
+  document.getElementById('ed-btn-custo-fixo').className = 'opt-btn' + (isF ? ' is-on' : '');
+  document.getElementById('ed-btn-custo-variavel').className = 'opt-btn' + (!isF ? ' is-on' : '');
 }
 
 function salvarEdicao() {
