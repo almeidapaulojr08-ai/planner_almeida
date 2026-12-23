@@ -8,7 +8,18 @@ const USER_EMAILS = {
   'thay_wosniak@yahoo.com.br': 'u2'
 };
 function emailToUserKey(email) {
-  return USER_EMAILS[(email || '').trim().toLowerCase()] || 'u1';
+  return USER_EMAILS[(email || '').trim().toLowerCase()] || '';   // '' = não é conta do casal
+}
+
+// Conta válida no Firebase mas fora da lista: não entra e não baixa nada.
+function recusarConta() {
+  sessionStorage.removeItem('fincasal_auth');
+  sessionStorage.removeItem('fincasal_logged_user');
+  showLoginScreen();
+  firebase.auth().signOut().catch(() => {}).then(() => {
+    const err = document.getElementById('login-err');
+    if (err) { err.textContent = 'Esta conta não tem acesso ao FinançasCasal'; err.style.display = 'block'; err.style.color = '#e11d48'; }
+  });
 }
 
 function showLoginScreen() {
@@ -22,6 +33,7 @@ function checkAuth() {
 }
 
 function onAuthenticated(user) {
+  if (!emailToUserKey(user.email)) { recusarConta(); return; }
   sessionStorage.setItem('fincasal_auth', '1');
   sessionStorage.setItem('fincasal_logged_user', emailToUserKey(user.email));
   const ls = document.getElementById('login-screen');
@@ -29,8 +41,7 @@ function onAuthenticated(user) {
   const err = document.getElementById('login-err');
   if (err) err.style.display = 'none';
   updateLeiaAquiVisibility();
-  const anyVisible = document.querySelector('section[id^="page-"]:not([style*="display: none"]):not([style*="display:none"])');
-  if (!anyVisible) goto('dashboard');
+  if (!paginaAtual()) goto('dashboard');
 }
 
 function traduzErroAuth(e) {
@@ -61,21 +72,11 @@ async function doLogin() {
     await firebase.auth().signInWithEmailAndPassword(email, pass);
     // onAuthStateChanged cuida de mostrar o app
   } catch (e) {
-    // Firebase moderno (email enumeration protection) devolve o MESMO erro para
-    // "senha errada" e "conta inexistente". Então: tenta criar; se já existir, foi senha.
-    const ambiguo = ['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code);
-    if (ambiguo) {
-      try {
-        await firebase.auth().createUserWithEmailAndPassword(email, pass);
-        toast('✅ Conta criada! Você já está dentro.');
-      } catch (e2) {
-        if (e2.code === 'auth/email-already-in-use') {
-          showErr('❌ Senha incorreta');
-          document.getElementById('login-pass').value = '';
-        } else {
-          showErr(traduzErroAuth(e2));
-        }
-      }
+    // O Firebase devolve o MESMO erro para "senha errada" e "conta inexistente".
+    // As duas contas do casal já existem: aqui nunca se cria conta.
+    if (['auth/user-not-found','auth/invalid-credential','auth/invalid-login-credentials'].includes(e.code)) {
+      showErr('❌ E-mail ou senha incorretos');
+      document.getElementById('login-pass').value = '';
     } else if (e.code === 'auth/wrong-password') {
       showErr('❌ Senha incorreta');
       document.getElementById('login-pass').value = '';
@@ -96,8 +97,34 @@ async function esqueciSenha() {
   } catch (e) { showErr(traduzErroAuth(e), '#e11d48'); }
 }
 
-function logout() {
-  const done = () => {
+// Tira os dados do casal deste navegador (memória e cache). No Firebase nada muda.
+function limparDadosLocais() {
+  _stopFirebaseListener();
+  firebaseReady = false;
+  _remote = null; _migrateColls.clear(); _colecoesSumidas = []; _redesenharSempre = true; _redesenhoPendente = false;
+  _falhaNaoVista = false;
+  const b = document.getElementById('nao-salvo-banner'); if (b) b.remove();
+  S = estadoVazio();
+  _estadoInicial = JSON.stringify(S);
+  try { localStorage.removeItem('fincasal_v2'); } catch (e) {}
+  selectedTxIds.clear();
+  // O conteúdo já desenhado não fica atrás do login, e o próximo login abre no Dashboard
+  document.querySelectorAll('section[id^="page-"]').forEach(el => { el.style.display = 'none'; });
+}
+
+let _saindo = false;
+async function logout() {
+  if (_saindo) return;
+  _saindo = true;
+  try {
+    // Espera a gravação em andamento: sair no meio perderia a alteração
+    if (_inflight > 0) toast('Terminando de salvar antes de sair...', 15000);
+    for (let i = 0; i < 60 && _inflight > 0; i++) await new Promise(r => setTimeout(r, 250));
+    if (_inflight > 0 && !confirm('A última alteração ainda não chegou ao servidor (sem internet?). Sair agora vai perdê-la. Sair mesmo assim?')) return;
+    if (db) { try { await firebase.auth().signOut(); } catch (e) { toast('❌ Não foi possível sair. Tente de novo.'); return; } }
+    limparDadosLocais();
+    // Gravação que ficou presa sem internet: recarrega pra não sobrar nada dela na memória
+    if (_inflight > 0) { _inflight = 0; sessionStorage.clear(); location.reload(); return; }
     sessionStorage.removeItem('fincasal_auth');
     sessionStorage.removeItem('fincasal_logged_user');
     document.getElementById('login-user').value = '';
@@ -105,8 +132,7 @@ function logout() {
     const err = document.getElementById('login-err'); if (err) err.style.display = 'none';
     showLoginScreen();
     updateLeiaAquiVisibility();
-  };
-  if (db) firebase.auth().signOut().finally(done); else done();
+  } finally { _saindo = false; }
 }
 
 // ─── MOBILE SIDEBAR ──────────────────────────────────────────────────────────
@@ -191,7 +217,7 @@ function toast(msg, dur=3000) {
 function refreshUserSelects() {
   const { u1, u2 } = S.settings;
   const fu = document.getElementById('fil-usuario');
-  if (fu) fu.innerHTML = `<option value="">Todos</option><option value="${u1}">${u1}</option><option value="${u2}">${u2}</option>`;
+  if (fu) fu.innerHTML = `<option value="">Todos</option><option value="${escapeHtml(u1)}">${escapeHtml(u1)}</option><option value="${escapeHtml(u2)}">${escapeHtml(u2)}</option>`;
 }
 
 function refreshContaSelect(filterType = 'all') {
@@ -211,7 +237,7 @@ function refreshContaSelect(filterType = 'all') {
     return;
   }
   sel.innerHTML = accounts.map(a => {
-    const b = BANKS[a.bank];
+    const b = bankOf(a.bank);
     const cur = b.currency === 'USD' ? ' (USD)' : '';
     return `<option value="${a.id}">${escapeHtml(b.name)} — ${escapeHtml(a.label)}${cur}</option>`;
   }).join('');
@@ -230,7 +256,7 @@ function onTitularChange() {
     const destSel = document.getElementById('f-conta-destino');
     let destAccounts = S.accounts.filter(a => a.accountType === 'conta');
     if (titular) destAccounts = destAccounts.filter(a => a.owner === titular);
-    destSel.innerHTML = destAccounts.map(a => `<option value="${a.id}">${BANKS[a.bank]?.name || a.bank} — ${escapeHtml(a.label)}</option>`).join('');
+    destSel.innerHTML = destAccounts.map(a => `<option value="${a.id}">${escapeHtml(bankOf(a.bank).name)} — ${escapeHtml(a.label)}</option>`).join('');
   }
 }
 
@@ -247,7 +273,7 @@ function onContaChange() {
 function refreshTitularSelect() {
   const { u1, u2 } = S.settings;
   const sel = document.getElementById('f-usuario');
-  if (sel) sel.innerHTML = `<option value="${u1}">${u1}</option><option value="${u2}">${u2}</option>`;
+  if (sel) sel.innerHTML = `<option value="${escapeHtml(u1)}">${escapeHtml(u1)}</option><option value="${escapeHtml(u2)}">${escapeHtml(u2)}</option>`;
 }
 
 function destroyChart(id) {

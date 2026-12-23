@@ -2,26 +2,29 @@
 // Módulo carregado em ordem por index.html (escopo global compartilhado). Não use import/export.
 
 // ─── STATE ────────────────────────────────────────────────────────────────────
-let S = {
-  transactions: [],
-  accounts: [],
-  chatHistory: [],
-  budget: {},
-  catOrcGroup: {},
-  debts: [],
-  investments: [],
-  deletedIds: [],
-  loveMessages: [],
-  acertos: {},          // { 'YYYY-MM': { amount, from, to, at } } — acerto de contas do casal
-  contasFixas: [],      // grade de Vencimentos (12b-vencimentos.js)
-  customCats: null,
-  settings: {
-    u1: '', u2: '',
-    apiKey: '', apiProvider: 'openai',
-    password: '',
-    usdRate: null, usdRateAt: null
-  }
-};
+function estadoVazio() {
+  return {
+    transactions: [],
+    accounts: [],
+    chatHistory: [],
+    budget: {},
+    catOrcGroup: {},
+    debts: [],
+    investments: [],
+    deletedIds: [],
+    loveMessages: [],
+    acertos: {},          // { 'YYYY-MM': { amount, from, to, at } } — acerto de contas do casal
+    contasFixas: [],      // grade de Vencimentos (12b-vencimentos.js)
+    customCats: null,
+    settings: {
+      u1: '', u2: '',
+      apiKey: '', apiProvider: 'openai',
+      password: '',
+      usdRate: null, usdRateAt: null
+    }
+  };
+}
+let S = estadoVazio();
 let currentType = 'receita';
 let charts = {};
 let deleteId = null;
@@ -119,6 +122,12 @@ const BANKS = {
   },
 };
 
+// Banco de uma conta, sempre com nome/cor/moeda: conta apontando pra banco que não existe mais
+// (banco personalizado removido, backup antigo) derrubava a tela inteira.
+function bankOf(key) {
+  return BANKS[key] || { name: String(key || 'Banco'), color: 'var(--text-3)', bg: 'var(--bg)', currency: 'BRL', svg: '<text x="24" y="31" text-anchor="middle" fill="white" font-size="16">?</text>' };
+}
+
 // ─── DATA DE HOJE ─────────────────────────────────────────────────────────────
 // 'YYYY-MM-DD' no fuso do aparelho. NÃO usar toISOString() pra isso: ele é UTC, e no Brasil
 // (UTC-3) das 21h à meia-noite já devolve o dia seguinte (e, no último dia, o mês seguinte).
@@ -148,9 +157,34 @@ function load() {
   } catch(e) {}
 }
 
+// Cache offline. Navegador com armazenamento cheio/bloqueado não pode impedir a gravação no Firebase.
+function gravarCache() {
+  try { localStorage.setItem('fincasal_v2', JSON.stringify(S)); } catch (e) { console.warn('Cache local não gravado:', e && e.name); }
+}
+
+// Antes do primeiro snapshot, o que for salvo seria apagado quando os dados chegarem. Então a
+// gravação da PESSOA é recusada: o estado volta ao que era e o erro abaixo interrompe quem chamou
+// save(), antes de limpar o formulário ou dizer "salvo". As gravações do init() não passam por
+// aqui (appIniciado só fica true depois dele).
+class ErroNaoSalvo extends Error {}
+let appIniciado = false;
+let _estadoInicial = null;      // cópia do estado enquanto o Firebase não responde
+function marcarAppIniciado() { appIniciado = true; if (!firebaseReady) _estadoInicial = JSON.stringify(S); }
+function recusarAntesDeConectar() {
+  if (_estadoInicial) S = JSON.parse(_estadoInicial);
+  toast('Ainda conectando ao servidor: nada foi salvo. Espere "sincronizado" aparecer e tente de novo.', 6000);
+  throw new ErroNaoSalvo('Gravação recusada: Firebase ainda não respondeu');
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('error', e => { if (e.error instanceof ErroNaoSalvo) e.preventDefault(); });
+  window.addEventListener('unhandledrejection', e => { if (e.reason instanceof ErroNaoSalvo) e.preventDefault(); });
+}
+
 function save() {
+  if (appIniciado && !firebaseReady) recusarAntesDeConectar();
+  _estadoInicial = null;
   if (S.customCats && S.customCats.despesa) S.customCats.despesaOrder = Object.keys(S.customCats.despesa);
-  localStorage.setItem('fincasal_v2', JSON.stringify(S));
+  gravarCache();
   // Só envia pro Firebase se ele já carregou pelo menos 1x (evita sobrescrever dados reais
   // com defaults). Manda só o que mudou, por item — ver pushToFirebase().
   pushToFirebase();
@@ -166,7 +200,7 @@ async function fetchUsdRate() {
     const d = await r.json();
     S.settings.usdRate   = d.rates.BRL;
     S.settings.usdRateAt = now;
-    save();
+    if (firebaseReady) { gravarCache(); pushToFirebase(true); }   // antes disso vale só na memória
   } catch(e) {
     if (!S.settings.usdRate) S.settings.usdRate = 5.7; // fallback
   }
