@@ -24,7 +24,23 @@ function setProvider(p) {
   }
 }
 
+// O nome do titular é o que liga cada lançamento à pessoa. Trocar só aqui escondia tudo que
+// já estava no nome antigo.
+function titularEmUso(nome) {
+  if (!nome) return 0;
+  return S.transactions.filter(t => t && t.user === nome).length + S.accounts.filter(a => a && a.owner === nome).length +
+    [...(S.debts || []), ...(S.investments || [])].filter(x => x && x.titular === nome).length;
+}
+
 function salvarConfig() {
+  for (const k of ['u1', 'u2']) {
+    const campo = document.getElementById('cfg-' + k), atual = S.settings[k], n = titularEmUso(atual);
+    if (campo.value.trim() && campo.value.trim() !== atual && n) {
+      campo.value = atual;
+      toast(`❌ Não dá pra trocar o nome "${atual}": ${n} registros estão nesse nome e sumiriam dos filtros. Nada foi salvo.`, 7000);
+      return;
+    }
+  }
   S.settings.u1=document.getElementById('cfg-u1').value.trim()||S.settings.u1;
   S.settings.u2=document.getElementById('cfg-u2').value.trim()||S.settings.u2;
   S.settings.apiKey=document.getElementById('cfg-apikey').value.trim();
@@ -87,38 +103,54 @@ function importarDados(e) {
   r.onload = ev => {
     try {
       const d = JSON.parse(ev.target.result);
-      const tombstones = mergeTombstones(S.deletedIds, d.deletedIds || []);
-      // Merge inteligente por ID (não substitui, combina)
-      if (d.transactions) S.transactions = mergeArrayById(S.transactions, d.transactions, tombstones);
-      if (d.accounts)     S.accounts     = mergeArrayById(S.accounts, d.accounts, tombstones);
-      if (d.debts)        S.debts        = mergeArrayById(S.debts, d.debts, tombstones);
-      if (d.investments)  S.investments  = mergeArrayById(S.investments, d.investments, tombstones);
-      if (d.loveMessages) S.loveMessages = mergeArrayById(S.loveMessages || [], d.loveMessages, tombstones);
-      if (d.acertos)      S.acertos      = { ...(S.acertos || {}), ...d.acertos };
-      if (d.contasFixas && !(S.contasFixas || []).length) S.contasFixas = d.contasFixas;
+      const itens = c => fbToArray(d[c]).filter(x => x && x.id);
+      const tombstones = mergeTombstones(S.deletedIds, itens('deletedIds'));
+      // Merge por ID (não substitui, combina). Item excluído há menos de 30 dias NÃO volta: conta e avisa.
+      const apagados = new Set(tombstones.map(t => t.id));
+      let barrados = 0;
+      const juntar = c => {
+        barrados += itens(c).filter(x => apagados.has(x.id)).length;
+        S[c] = mergeArrayById(S[c] || [], itens(c), tombstones);
+      };
+      ['transactions', 'accounts', 'debts', 'investments', 'loveMessages'].forEach(c => { if (d[c]) juntar(c); });
+      // Metas, grupos, acertos e bancos: em conflito vale o que está no app agora
+      const metas = {};
+      Object.entries(d.budget || {}).forEach(([k, v]) => { metas[k.slice(0, 8) + chaveOrcamento(k.slice(8))] = v; });
+      const metasMantidas = Object.keys(metas).filter(k => k in (S.budget || {}) && S.budget[k] !== metas[k]).length;
+      S.budget = { ...metas, ...(S.budget || {}) };
+      if (d.catOrcGroup)  S.catOrcGroup  = { ...d.catOrcGroup, ...(S.catOrcGroup || {}) };
+      if (d.acertos)      S.acertos      = { ...d.acertos, ...(S.acertos || {}) };
+      if (d.customBanks)  { S.customBanks = { ...d.customBanks, ...(S.customBanks || {}) }; Object.assign(BANKS, S.customBanks); }
+      if (d.contasFixas && !(S.contasFixas || []).length) S.contasFixas = fbToArray(d.contasFixas);
       if (d.deletedIds)   S.deletedIds   = tombstones;
-      if (d.budget)       S.budget       = { ...(S.budget || {}), ...d.budget };
-      if (d.catOrcGroup)  S.catOrcGroup  = { ...(S.catOrcGroup || {}), ...d.catOrcGroup };
       if (d.customCats && !S.customCats) S.customCats = normalizeCustomCats(d.customCats);
-      if (d.customBanks)  { S.customBanks = { ...(S.customBanks||{}), ...d.customBanks }; Object.assign(BANKS, d.customBanks); }
-      if (d.settings)     S.settings     = { ...S.settings, ...d.settings };
+      if (d.settings) {
+        const { u1, u2, ...resto } = d.settings;
+        S.settings = { ...S.settings, ...resto, u1: S.settings.u1 || u1 || '', u2: S.settings.u2 || u2 || '' };
+      }
+      liberarColecoesSumidas();
       save();
-      toast('📥 Backup importado com sucesso!');
+      const avisos = [];
+      if (barrados) avisos.push(`${barrados} item(ns) não voltaram porque foram excluídos nos últimos 30 dias`);
+      if (metasMantidas) avisos.push(`${metasMantidas} meta(s) ficaram com o valor atual`);
+      toast(avisos.length ? '⚠️ Backup importado em parte: ' + avisos.join('; ') + '.' : '📥 Backup importado com sucesso!', avisos.length ? 9000 : 3000);
       goto('dashboard');
-    } catch { toast('❌ Arquivo inválido'); }
+    } catch (err) { if (err instanceof ErroNaoSalvo) return; console.warn('Importar backup:', err); toast('❌ Arquivo inválido'); }
   };
   r.readAsText(file);
   e.target.value = '';
 }
 
 function apagarTudo() {
-  if(confirm('⚠️ Tem certeza? Todos os dados serão apagados permanentemente. Esta ação não pode ser desfeita.')) {
-    S.transactions=[];
-    S.chatHistory=[];
-    save();
-    toast('🗑️ Todos os dados foram apagados');
-    goto('dashboard');
-  }
+  exportarDados();   // baixa uma cópia antes de qualquer coisa
+  const resp = prompt(`Isto apaga ${S.transactions.length} lançamentos e as conversas do assistente, para os dois, e não pode ser desfeito.\n\nUm backup acabou de ser baixado neste aparelho.\n\nPara confirmar, digite APAGAR:`);
+  if (resp === null) return;
+  if (resp.trim().toUpperCase() !== 'APAGAR') { toast('Nada foi apagado: a palavra não confere.'); return; }
+  S.transactions=[];
+  S.chatHistory=[];
+  save();
+  toast('🗑️ Lançamentos e conversas apagados');
+  goto('dashboard');
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
