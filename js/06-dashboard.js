@@ -53,8 +53,8 @@ function getTxFaturaRef(tx) {
 function getCreditTxByFatura(faturaYM, cardId) {
   return S.transactions.filter(t =>
     t.type === 'despesa' && t.formaPgto === 'credito' &&
-    getTxFaturaRef(t) === faturaYM &&
-    (!cardId || t.accountId === cardId)
+    (!cardId || t.accountId === cardId) &&
+    getTxFaturaRef(t) === faturaYM
   );
 }
 
@@ -1111,6 +1111,15 @@ function renderProjecao(ym) {
   desenharProjecao(el, ym, p);
 }
 
+// Valor "típico" de uma lista de meses: mediana, descartando meses fora do padrão.
+function valorTipico(arr) {
+  const v = arr.filter(x => x > 0).sort((a, b) => a - b);
+  if (!v.length) return 0;
+  const med = v[Math.floor(v.length / 2)];
+  const ok = v.filter(x => x <= med * 2.5 && x >= med * 0.3);
+  return ok.reduce((a, b) => a + b, 0) / ok.length;
+}
+
 // Só o cálculo (sem tela, sem gravar): a mesma conta alimenta o card e os alertas (12c-inteligencia.js).
 // → null sem histórico, ou { saldo, rows, recM, recAuto, rendaManual, espM, espAuto, varManual }
 function calcProjecao(ym) {
@@ -1123,23 +1132,15 @@ function calcProjecao(ym) {
   const TETO_DESP = 10000, TETO_REC = 20000;
   const isEspont = t => t.type === 'despesa' && !t.recorrente && !t.parcela && !t.parcelaTotal && amountBrl(t) <= TETO_DESP;
   const isRecNormal = t => t.type === 'receita' && amountBrl(t) <= TETO_REC;
-  // Base "típica" dos últimos 6 meses: mediana, descartando meses fora do padrão.
-  const tipico = arr => {
-    const v = arr.filter(x => x > 0).sort((a, b) => a - b);
-    if (!v.length) return 0;
-    const med = v[Math.floor(v.length / 2)];
-    const ok = v.filter(x => x <= med * 2.5 && x >= med * 0.3);
-    return ok.reduce((a, b) => a + b, 0) / ok.length;
-  };
   const recs = [], esps = [];
   // receitas: 6 meses; variável: só os 3 últimos (abr–ago/26 tinham mudança de casa e carro, inflavam a média)
   for (let i = 1; i <= 6; i++) { const k = addM(ym, -i); recs.push(soma(isRecNormal, k)); if (i <= 3) esps.push(soma(isEspont, k)); }
   const n = recs.filter((r, i) => r > 0 || esps[i] > 0).length;
   if (!n) return null;
-  const recAuto = tipico(recs);
+  const recAuto = valorTipico(recs);
   const rendaManual = parseFloat(S.settings.rendaMensal) || 0;   // ajuste manual (campo no card)
   const recM = rendaManual > 0 ? rendaManual : recAuto;
-  const espAuto = tipico(esps);
+  const espAuto = valorTipico(esps);
   const varManual = parseFloat(S.settings.variavelMensal) || 0;   // ajuste manual do gasto variável
   const espM = varManual > 0 ? varManual : espAuto;
   // saldo atual em contas (não cartão): receitas - despesas lançadas até hoje

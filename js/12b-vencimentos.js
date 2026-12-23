@@ -32,17 +32,19 @@ function vencDiaVenc(conta, ym) {
   return `${ym}-${String(Math.min(parseInt(conta.dia), ult)).padStart(2, '0')}`;
 }
 
-function vencLancDaConta(conta, ym) {
+// `txs`: lista já recortada (quem consulta muitas contas de uma vez evita varrer tudo de novo)
+function vencLancDaConta(conta, ym, txs = S.transactions) {
   const palavras = (conta.texto || '').split('|').map(vencNorm).map(p => p.trim()).filter(Boolean);
-  return S.transactions.filter(t => t && t.type === 'despesa' && !t.isTransfer && t.formaPgto !== 'credito'
+  const bate = desc => { const d = vencNorm(desc); return palavras.some(p => d.includes(p)); };
+  return txs.filter(t => t && t.type === 'despesa' && !t.isTransfer && t.formaPgto !== 'credito'
     && t.user === conta.user && (t.date || '').startsWith(ym)
     && (!conta.cat || t.category === conta.cat)
     && (!conta.sub || t.subcategory === conta.sub)
-    && (!palavras.length || palavras.some(p => vencNorm(t.desc).includes(p))));
+    && (!palavras.length || bate(t.desc)));
 }
 
 // → { valor, total, pago, status: vazio|pago|parcial|aberto|atrasado, txs, pagamentos, venc }
-function vencCelula(conta, ym) {
+function vencCelula(conta, ym, txsMes = S.transactions) {
   const hoje = hojeLocal();
   const venc = vencDiaVenc(conta, ym);
   const vencido = venc && hoje > venc;
@@ -57,7 +59,7 @@ function vencCelula(conta, ym) {
     const semRegistro = txs.length && txs.every(t => t.pago === true);   // fatura importada já quitada
     return { status: semRegistro ? 'pago' : (vencido ? 'atrasado' : 'aberto'), valor: total, total, pago, txs, pagamentos, venc };
   }
-  const txs = vencLancDaConta(conta, ym);
+  const txs = vencLancDaConta(conta, ym, txsMes);
   if (!txs.length) return { status: 'vazio', valor: 0, total: 0, pago: 0, txs, pagamentos: [], venc };
   const total = txs.reduce((s, t) => s + amountBrl(t), 0);
   const pagos = txs.every(t => t.pago !== false);
