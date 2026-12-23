@@ -163,7 +163,7 @@ function renderDividas() {
         </div>
         <div>
           <p style="font-size:11px;color:var(--muted);">${hasSistema ? 'Taxa / Sistema' : 'Vencimento'}</p>
-          <p style="font-size:14px;font-weight:700;color:var(--text-2);">${hasSistema ? (d.taxaMensal||0)+'% · '+(d.sistema||'').toUpperCase() : 'Dia '+(d.vencimentoDia||'-')}</p>
+          <p style="font-size:14px;font-weight:700;color:var(--text-2);">${hasSistema ? String(d.taxaMensal||0).replace('.', ',')+'% · '+(d.sistema||'').toUpperCase() : 'Dia '+(d.vencimentoDia||'-')}</p>
         </div>
         <div>
           <p style="font-size:11px;color:var(--muted);">Parcela</p>
@@ -724,7 +724,7 @@ function abrirTabelaAmort(id) {
     </div>
     <div style="background:var(--bg);border-radius:10px;padding:12px 16px;">
       <p style="font-size:11px;color:var(--muted);">Taxa mensal</p>
-      <p style="font-size:16px;font-weight:800;color:var(--text-2);">${taxaMensal}%</p>
+      <p style="font-size:16px;font-weight:800;color:var(--text-2);">${String(taxaMensal).replace('.', ',')}%</p>
     </div>
   `;
 
@@ -800,7 +800,7 @@ function abrirSimulAmort(id) {
     </div>
     <div style="display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;">
       <div><span style="font-size:12px;color:var(--muted);">Sistema:</span> <strong>${sistema}</strong></div>
-      <div><span style="font-size:12px;color:var(--muted);">Taxa:</span> <strong>${d.taxaMensal || 0}% a.m.</strong></div>
+      <div><span style="font-size:12px;color:var(--muted);">Taxa:</span> <strong>${String(d.taxaMensal || 0).replace('.', ',')}% a.m.</strong></div>
       <div><span style="font-size:12px;color:var(--muted);">Parcelas restantes:</span> <strong>${(d.totalParcelas||0) - (d.parcelasPagas||0)}</strong></div>
       <div><span style="font-size:12px;color:var(--muted);">Parcela atual:</span> <strong>${brl(d.parcelaAmount)}</strong></div>
     </div>

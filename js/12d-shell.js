@@ -21,6 +21,11 @@ function atualizarTopbar(page) {
   document.getElementById('tb-grupo').textContent = grupo;
   document.getElementById('tb-titulo').textContent = titulo;
   document.title = titulo + ' · Almeida & Wosniak';
+  atualizarUsuario();
+}
+
+// À parte: na abertura os nomes só chegam com os dados, depois da primeira troca de tela
+function atualizarUsuario() {
   const nome = getLoggedUserName() || '';
   document.getElementById('tb-nome').textContent = nome;
   document.getElementById('menu-nome').textContent = nome;
@@ -43,6 +48,7 @@ window.goto = function (page) {
 
 const _renderDashboardBase = window.renderDashboard;
 window.renderDashboard = function () {
+  atualizarUsuario();
   const r = _renderDashboardBase.apply(this, arguments);
   try { renderExecutivo(); } catch (e) { console.warn('resumo executivo:', e); }
   agendarAlertas();

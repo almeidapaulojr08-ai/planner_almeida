@@ -194,6 +194,10 @@ function limparFiltroData() {
   renderHistorico();
 }
 
+// Digitar na busca redesenha uma vez só, quando a pessoa para (o ano inteiro são centenas de linhas)
+let _buscaHistTimer = null;
+function buscarNoHistorico() { clearTimeout(_buscaHistTimer); _buscaHistTimer = setTimeout(() => renderHistorico(), 140); }
+
 // manterSelecao === true: redesenho por mudança vinda do outro aparelho, não desmarca o que
 // a pessoa já selecionou (só o que saiu da lista).
 function renderHistorico(manterSelecao) {

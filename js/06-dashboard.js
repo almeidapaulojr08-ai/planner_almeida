@@ -935,7 +935,7 @@ function renderInsights(ym) {
       const proj = projNormal + (gasto - normalMes);
       let sub = `Projeção fim do mês: <b>${brl(proj)}</b>`;
       if (media3 > 0) { const dif = (projNormal - media3) / media3 * 100; sub += ` · ${dif >= 0 ? '+' : ''}${dif.toFixed(0)}% vs média`; }
-      cards.push(insightCard('trend-up', 'Ritmo do mês', brl(gasto) + ' até agora', sub, (projNormal > media3 && media3 > 0) ? '#f43f5e' : '#059669'));
+      if (gasto > 0) cards.push(insightCard('trend-up', 'Ritmo do mês', brl(gasto) + ' até agora', sub, (projNormal > media3 && media3 > 0) ? '#f43f5e' : '#059669'));
     } else if (ym.length === 4) {
       const ant = somaMes(my, String(ym - 1));
       cards.push(insightCard('graficos', 'Gasto do ano', brl(gasto), ant > 0 ? `Em ${ym - 1}: ${brl(ant)}` : 'Débito e cartão, sem pagamento de fatura', '#4f46e5'));

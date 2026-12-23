@@ -186,8 +186,9 @@ function goto(page) {
 }
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
+const _brlFmt = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });   // criar um por chamada deixava a lista lenta
 function brl(v) {
-  return new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format(v||0);
+  return _brlFmt.format(v||0);
 }
 
 function fmtDate(s) {
