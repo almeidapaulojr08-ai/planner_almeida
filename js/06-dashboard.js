@@ -1106,7 +1106,14 @@ function renderProjecao(ym) {
   const el = document.getElementById('dash-projecao');
   if (!el) return;
   const hojeYM = hojeLocal().slice(0, 7);
-  if (ym !== hojeYM) { el.style.display = 'none'; return; }
+  const p = ym === hojeYM ? calcProjecao(ym) : null;
+  if (!p) { el.style.display = 'none'; return; }
+  desenharProjecao(el, ym, p);
+}
+
+// Só o cálculo (sem tela, sem gravar): a mesma conta alimenta o card e os alertas (12c-inteligencia.js).
+// → null sem histórico, ou { saldo, rows, recM, recAuto, rendaManual, espM, espAuto, varManual }
+function calcProjecao(ym) {
   const my = txByTitular(S.transactions);
   const real = t => !t.isTransfer && !isPgtoFatura(t);
   const addM = (k, n) => { const d = new Date(parseInt(k.slice(0, 4)), parseInt(k.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -1128,7 +1135,7 @@ function renderProjecao(ym) {
   // receitas: 6 meses; variável: só os 3 últimos (abr–ago/26 tinham mudança de casa e carro, inflavam a média)
   for (let i = 1; i <= 6; i++) { const k = addM(ym, -i); recs.push(soma(isRecNormal, k)); if (i <= 3) esps.push(soma(isEspont, k)); }
   const n = recs.filter((r, i) => r > 0 || esps[i] > 0).length;
-  if (!n) { el.style.display = 'none'; return; }
+  if (!n) return null;
   const recAuto = tipico(recs);
   const rendaManual = parseFloat(S.settings.rendaMensal) || 0;   // ajuste manual (campo no card)
   const recM = rendaManual > 0 ? rendaManual : recAuto;
@@ -1153,6 +1160,10 @@ function renderProjecao(ym) {
     const tag = res < 0 ? ['Negativo', '#e11d48', 'var(--tint-rose)'] : (res < entradas * 0.1 ? ['Apertado', '#d97706', 'var(--tint-amber)'] : ['Folga', '#059669', 'var(--tint-green)']);
     rows.push({ k, entradas, lancado, esp: espM, saidas, res, acum, tag });
   }
+  return { saldo, rows, recM, recAuto, rendaManual, espM, espAuto, varManual };
+}
+
+function desenharProjecao(el, ym, { saldo, rows, recM, recAuto, rendaManual, espM, espAuto, varManual }) {
   el.style.display = 'block';
   el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
       <span style="font-size:14px;font-weight:700;color:var(--text);">🔮 Projeção de caixa · próximos 3 meses</span>
