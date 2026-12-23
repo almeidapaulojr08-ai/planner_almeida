@@ -763,7 +763,8 @@ function processChat(message) {
     if (month === null) month = curMonth;
     const mTx = S.transactions.filter(t => txMonth(t, month, year));
     const rec = mTx.filter(t => t.type === 'receita' && !t.isTransfer).reduce((s, t) => s + amountBrl(t), 0);
-    const despDeb = mTx.filter(t => ehGastoReal(t) && t.formaPgto !== 'credito').reduce((s, t) => s + amountBrl(t), 0);
+    // Débito e saldo do mês: mesma conta dos cards do Painel (o que saiu da conta, com pagamento de fatura)
+    const despDeb = mTx.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s, t) => s + amountBrl(t), 0);
     const despCred = mTx.filter(t => ehGastoReal(t) && t.formaPgto === 'credito').reduce((s, t) => s + amountBrl(t), 0);
     const inv = mTx.filter(t => t.type === 'investimento').reduce((s, t) => s + amountBrl(t), 0);
     const saldo = rec - despDeb;

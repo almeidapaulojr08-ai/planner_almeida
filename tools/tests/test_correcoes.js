@@ -69,6 +69,7 @@ const J = x => JSON.parse(JSON.stringify(x));
   check('CSV com tab sem cabeçalho', JSON.stringify(csv('05/12/2026\tA\t10,00\n06/12/2026\tB\t20')) === '[["2026-12-05","A",10],["2026-12-06","B",20]]');
   const fat = (t, m, y) => a.run('(__t, __m, __y) => parseFaturaText(__t, __m, __y).map(x => [x.date, x.amount])')(t, m, y);
   check('fatura de jan/2027: dezembro é 2026, janeiro é 2027', JSON.stringify(fat('15 DEZ A 10,00\n02 JAN B 1.250,00\n20/12 C 5.50\n20/12/25 D 7,00', 0, 2027)) === '[["2026-12-15",10],["2027-01-02",1250],["2026-12-20",5.5],["2025-12-20",7]]', fat('15 DEZ A 10,00\n02 JAN B 1.250,00\n20/12 C 5.50\n20/12/25 D 7,00', 0, 2027));
+  check('resumo do chat fecha com os cards do Painel', (() => { const b = abrir(); b.estado({ transactions: [tx('r', { type: 'receita', amount: 1000 }), tx('p', { amount: 300, desc: 'Pagamento Fatura X' }), tx('q', { amount: 50, pago: false }), tx('t', { amount: 70, isTransfer: true })] }); return /R\$\s700,00/.test(b.run("processChat('resumo')")); })());
   const mes = s => a.run('__s => parseMonthFromMsg(__s)')(s);
   check('meses só como palavra inteira', ['maior gasto', 'gastei com outros', 'comprar', 'setor', 'dezena'].every(s => mes(s) === null) && mes('gastei em março?') === 2 && mes('mai/2026') === 4 && mes('dez 2026') === 11 && mes('03/2026') === 2);
 
