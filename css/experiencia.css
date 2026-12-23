@@ -1,1 +1,150 @@
 /* FinançasCasal — camada de experiência (animações, paleta de comandos, scroll) */
+
+/* ─── Abertura ─── */
+/* Cobre o login desde o primeiro paint até o JS assumir. A animação é a trava: some em 6 s sem depender de JS. */
+@keyframes xp-some { to { opacity: 0; visibility: hidden; } }
+html:not([data-xp])::before { content: ""; position: fixed; inset: 0; z-index: 10000; background: var(--bg); animation: xp-some .2s linear 5.7s forwards !important; }
+#xp-abertura { position: fixed; inset: 0; z-index: 10000; background: var(--bg); color: var(--text); display: grid; place-items: center; animation: xp-some .2s linear 5.7s forwards; transition: opacity .24s ease-out; }
+#xp-abertura.xp-saindo { opacity: 0; pointer-events: none; }
+.xp-ab-caixa { width: 248px; }
+.xp-ab-marca { width: 44px; height: 44px; border-radius: 11px; background: #4f46e5; display: grid; place-items: center; margin-bottom: 16px; }
+.xp-ab-marca svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.xp-ab-nome { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.xp-ab-trilho { height: 3px; border-radius: 2px; background: var(--border); margin: 18px 0 16px; overflow: hidden; }
+.xp-ab-trilho i { display: block; height: 100%; background: var(--accent, #6366f1); transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+#xp-abertura ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+#xp-abertura li { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); transition: color .2s; }
+#xp-abertura li .ico { width: 14px; height: 14px; stroke-width: 2.6; opacity: 0; transition: opacity .2s; }
+#xp-abertura li.xp-agora { color: var(--text); font-weight: 600; }
+#xp-abertura li.xp-ok { color: var(--text-3); }
+#xp-abertura li.xp-ok .ico { opacity: 1; color: #10b981; }
+#xp-abertura.xp-curta ol { display: none; }
+
+/* ─── Contagem dos indicadores ─── */
+/* O texto real continua no elemento (transparente); o número em movimento é só este ::after. */
+.xp-num { position: relative; -webkit-text-fill-color: transparent; }
+.xp-num::after { content: attr(data-xp-num); content: attr(data-xp-num) / ""; position: absolute; inset: 0; padding: inherit; white-space: nowrap; -webkit-text-fill-color: currentcolor; }
+
+/* ─── Camada de rolagem ─── */
+#xp-camada { position: fixed; z-index: 15; pointer-events: none; overflow: hidden; }
+#xp-camada > * { position: absolute; }
+#xp-progresso { left: 0; right: 0; top: 0; height: 2px; z-index: 2; opacity: 0; transition: opacity .2s; }
+#xp-progresso.xp-visivel { opacity: 1; }
+#xp-progresso i { display: block; height: 100%; background: var(--accent, #6366f1); transform: scaleX(0); transform-origin: left; }
+
+#xp-resumo { left: 0; right: 0; top: 0; min-height: 46px; padding: 6px var(--xp-calha, 32px); display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  background: var(--surface); border-bottom: 1px solid var(--border); box-shadow: 0 4px 14px rgba(15,23,42,.05);
+  transform: translateY(-102%); visibility: hidden; transition: transform .2s cubic-bezier(.2,.7,.2,1), visibility 0s .2s; }
+#xp-resumo.xp-visivel { transform: none; visibility: visible; pointer-events: auto; transition: transform .2s cubic-bezier(.2,.7,.2,1), visibility 0s; }
+.xp-periodo { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); white-space: nowrap; }
+.xp-periodo b { font-weight: 700; min-width: 116px; text-align: center; }
+.xp-periodo b:first-child { min-width: 0; }
+.xp-periodo span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+.xp-periodo button, .xp-subir { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text-3); cursor: pointer; }
+.xp-periodo button:hover, .xp-subir:hover { background: var(--surface-2); color: var(--text); }
+.xp-periodo .ico, .xp-subir .ico { width: 15px; height: 15px; }
+.xp-subir { flex: none; }
+#xp-resumo dl { display: flex; gap: 28px; margin: 0 0 0 auto; }
+#xp-resumo dl > div { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+#xp-resumo dt { font-size: 12px; color: var(--muted); }
+#xp-resumo dd { margin: 0; font-size: 14px; font-weight: 700; }
+
+#xp-indice { right: 6px; top: 50%; transform: translateY(-50%); display: none; flex-direction: column; padding: 6px; border-radius: 10px; border: 1px solid transparent; transition: background .15s, border-color .15s; }
+#xp-indice.xp-visivel { display: flex; pointer-events: auto; }
+#xp-indice button { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 26px; padding: 0 2px; border: 0; background: none; cursor: pointer; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+#xp-indice button span { display: none; }
+#xp-indice button i { width: 10px; height: 2px; border-radius: 1px; background: var(--border-2); transition: width .15s, background .15s; }
+#xp-indice button:hover { color: var(--text); }
+#xp-indice button[aria-current] { color: var(--text); font-weight: 600; }
+#xp-indice button[aria-current] i { width: 13px; background: var(--accent, #6366f1); }
+#xp-indice.xp-largo button span, #xp-indice:hover button span, #xp-indice:focus-within button span { display: inline; }
+#xp-indice:not(.xp-largo):hover, #xp-indice:not(.xp-largo):focus-within { background: var(--surface); border-color: var(--border); box-shadow: 0 8px 24px rgba(15,23,42,.12); padding-left: 14px; }
+
+#xp-topo { right: 24px; bottom: 24px; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15,23,42,.1); opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .16s, transform .16s, visibility 0s .16s; }
+#xp-topo.xp-visivel { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .16s, transform .16s, visibility 0s; }
+#xp-topo:hover { background: var(--surface-2); color: var(--text); }
+
+/* ─── Paleta de comandos e painel de atalhos ─── */
+@keyframes xp-surge { from { opacity: 0; } }
+@keyframes xp-sobe { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
+.xp-fundo { position: fixed; inset: 0; z-index: 1200; background: rgba(8,13,26,.45); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; animation: xp-surge .12s ease-out; }
+.xp-janela { width: 100%; max-width: 640px; max-height: min(560px, 76vh); display: flex; flex-direction: column; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 64px rgba(8,13,26,.35); overflow: hidden; animation: xp-sobe .16s cubic-bezier(.2,.7,.2,1); }
+.xp-topo-busca { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+.xp-topo-busca input, :root[data-theme="dark"] .xp-topo-busca input { flex: 1; min-width: 0; height: 54px; border: 0; background: transparent; color: var(--text); font-size: 16px; }
+/* O campo é a própria janela: sem anel duplo de foco (o cursor e a borda da janela já indicam) */
+.xp-topo-busca input#xp-campo:focus, .xp-topo-busca input#xp-campo:focus-visible { box-shadow: none; outline: none; }
+#xp-lista { flex: 1; overflow-y: auto; padding: 6px 8px 10px; }
+.xp-grupo { font-size: 11px; font-weight: 600; color: var(--muted); padding: 10px 10px 5px; }
+.xp-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 5px 10px; border-radius: 8px; font-size: 14px; color: var(--text-2); cursor: pointer; scroll-margin: 32px 0 8px; }
+.xp-item .ico { color: var(--muted); }
+.xp-item[aria-selected="true"] { background: var(--tint-indigo); color: var(--text); }
+.xp-item[aria-selected="true"] .ico { color: var(--accent, #6366f1); }
+.xp-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-nome small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.xp-valor { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.xp-vazio { padding: 40px 16px; text-align: center; font-size: 14px; color: var(--text-3); }
+.xp-vazio small { color: var(--muted); }
+.xp-rodape { display: flex; gap: 18px; padding: 9px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+
+#xp-atalhos .xp-janela { max-width: 720px; max-height: 80vh; }
+#xp-atalhos header { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 14px 20px; border-bottom: 1px solid var(--border); }
+#xp-atalhos h2 { font-size: 16px; font-weight: 700; }
+#xp-fechar { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-3); cursor: pointer; }
+#xp-fechar:hover { background: var(--surface-2); color: var(--text); }
+.xp-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; padding: 16px 20px 20px; overflow-y: auto; }
+.xp-colunas h3 { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.xp-colunas dl { margin: 0; }
+.xp-colunas dl > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; border-bottom: 1px solid var(--surface-2); }
+.xp-colunas dt { color: var(--text-2); }
+.xp-colunas dd { margin: 0; white-space: nowrap; }
+
+#xp-dica { position: fixed; z-index: 1150; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: min(760px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 36px rgba(8,13,26,.2); font-size: 12px; color: var(--text-2); animation: xp-surge .12s ease-out; }
+#xp-dica span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ─── Microinterações ─── */
+@media (hover: hover) {
+  .card { transition: border-color .15s, box-shadow .15s; }
+  .card:hover { border-color: var(--border-2); }
+  .trow, .tx-card { transition: background .12s, box-shadow .12s, border-color .12s; }
+  .trow:hover { box-shadow: inset 2px 0 0 var(--accent, #6366f1); }
+  .tx-card:hover { border-color: var(--border-2); box-shadow: inset 2px 0 0 var(--accent, #6366f1); }
+}
+button:not(:disabled):active { scale: .98; }
+@keyframes xp-achado { 0%, 55% { box-shadow: 0 0 0 2px var(--accent, #6366f1); background: var(--tint-indigo); } }
+.tx-card.xp-achado { animation: xp-achado 2.2s ease-out; }
+@keyframes xp-modal { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+#modal-backdrop { animation: xp-surge .14s ease-out; }
+#modal-backdrop > div { animation: xp-modal .18s cubic-bezier(.2,.7,.2,1); }
+
+@media (max-width: 768px) {
+  #xp-resumo { padding: 5px 48px 5px 12px; min-height: 60px; gap: 2px 10px; flex-wrap: wrap; }
+  .xp-sem-topbar #xp-resumo { padding-left: 64px; }
+  .xp-subir { position: absolute; right: 10px; top: 16px; }
+  #xp-resumo dl { gap: 12px; margin: 0; width: 100%; }
+  #xp-resumo dt, .xp-periodo span { display: none; }
+  #xp-resumo dd { font-size: 12px; }
+  .xp-periodo b { min-width: 0; }
+  .xp-periodo button { width: 24px; height: 24px; }
+  .xp-fundo { padding-top: 16px; }
+  .xp-rodape { display: none; }
+  .xp-colunas { grid-template-columns: 1fr; gap: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xp-fundo, .xp-janela, #xp-dica, #modal-backdrop, #modal-backdrop > div { animation: none !important; }
+  .tx-card.xp-achado { animation: none; box-shadow: 0 0 0 2px var(--accent, #6366f1); }
+  #xp-resumo, #xp-resumo.xp-visivel, #xp-topo, #xp-topo.xp-visivel, #xp-abertura, .xp-ab-trilho i, .card, .trow, .tx-card { transition: none; }
+  button:not(:disabled):active { scale: none; }
+}
+
+/* ─── Impressão: só o conteúdo da página, inteiro ─── */
+@media print {
+  #xp-abertura, #xp-camada, .xp-fundo, #xp-dica, #app-sidebar, #app-topbar, #hamburger-btn, #salem-bot, #toast { display: none !important; }
+  html:not([data-xp])::before { display: none; }
+  body { display: block !important; height: auto !important; overflow: visible !important; }
+  #app-col, #app-main { display: block !important; overflow: visible !important; height: auto !important; padding: 0 !important; }
+  .card, .tx-card, .trow { break-inside: avoid; box-shadow: none !important; }
+  .xp-num { -webkit-text-fill-color: currentcolor; }
+  .xp-num::after { display: none; }
+}
