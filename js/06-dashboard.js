@@ -117,10 +117,13 @@ function initDashPeriod() {
   mSel.innerHTML = MESES_FULL.map((m, i) => `<option value="${i}" ${i === dashMonth ? 'selected' : ''}>${m}</option>`).join('');
   // Collect years from transactions
   const years = new Set();
-  S.transactions.forEach(t => { if (t.date) years.add(parseInt(t.date.substring(0, 4))); });
-  years.add(new Date().getFullYear());
+  S.transactions.forEach(t => { const y = parseInt((t.date || '').substring(0, 4)); if (y >= 2000 && y <= 2100) years.add(y); });
+  years.add(new Date().getFullYear()); years.add(dashYear);
   ySel.innerHTML = [...years].sort().map(y => `<option value="${y}" ${y === dashYear ? 'selected' : ''}>${y}</option>`).join('');
 }
+
+// Chamado a cada snapshot do Firebase: num aparelho novo o seletor nascia só com o ano atual.
+function onDadosAtualizados() { initDashPeriod(); }
 
 function onDashPeriodChange() {
   dashMonth = parseInt(document.getElementById('dash-month').value);
@@ -528,7 +531,7 @@ function renderDashboard() {
 
   // Greeting with logged user name
   const userName = getLoggedUserName();
-  document.getElementById('dash-greeting').innerHTML = `Olá, ${userName}! 👋`;
+  document.getElementById('dash-greeting').innerHTML = `Olá, ${escapeHtml(userName)}! 👋`;
 
   // Init period selectors (preserve current selection)
   const mSel = document.getElementById('dash-month');
@@ -688,7 +691,7 @@ function renderCardBreakdowns(mTx) {
     : contas.filter(a => a.owner === (titularFilter === 'paulo' ? S.settings.u1 : S.settings.u2));
 
   function bankRow(bank, val, color) {
-    const b = BANKS[bank];
+    const b = bankOf(bank);
     return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;">
       ${bankIcon(bank, 28)}
       <span style="font-size:13px;font-weight:600;color:var(--text-2);flex:1;">${escapeHtml(b.name)}</span>
@@ -705,24 +708,24 @@ function renderCardBreakdowns(mTx) {
     const rec  = accTxAcum.filter(t=>t.type==='receita').reduce((s,t)=>s+amountRaw(t),0);
     const desp = accTxAcum.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && t.pago !== false).reduce((s,t)=>s+amountRaw(t),0);
     const bal = rec - desp;
-    const isUSD = BANKS[a.bank].currency === 'USD';
+    const isUSD = bankOf(a.bank).currency === 'USD';
     const balBrl = isUSD ? usdToBrl(bal) : bal;
     saldoHtml += bankRow(a.bank, balBrl, balBrl >= 0 ? '#059669' : '#e11d48');
   });
   document.getElementById('breakdown-saldo').innerHTML = saldoHtml;
 
-  // Receitas breakdown (inclui transferências recebidas por banco)
+  // Receitas por banco: mesma conta do card Receitas (sem transferência entre contas)
   let recHtml = '';
   accToShow.forEach(a => {
-    const val = mTx.filter(t => t.accountId === a.id && t.type === 'receita').reduce((s,t)=>s+amountBrl(t),0);
+    const val = mTx.filter(t => t.accountId === a.id && t.type === 'receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
     recHtml += bankRow(a.bank, val, '#059669');
   });
   document.getElementById('breakdown-receitas').innerHTML = recHtml;
 
-  // Despesas breakdown (inclui transferências enviadas por banco)
+  // Despesas por banco: mesma conta do card Despesas (só o que já saiu, sem transferência)
   let despHtml = '';
   accToShow.forEach(a => {
-    const val = mTx.filter(t => t.accountId === a.id && t.type === 'despesa' && t.formaPgto !== 'credito').reduce((s,t)=>s+amountBrl(t),0);
+    const val = mTx.filter(t => t.accountId === a.id && t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
     despHtml += bankRow(a.bank, val, '#e11d48');
   });
   document.getElementById('breakdown-despesas').innerHTML = despHtml;
@@ -788,6 +791,20 @@ function isExcludedFromChart(t) {
   return false;
 }
 
+// Gasto de verdade (débito ou crédito): sem transferência entre contas, pagamento de fatura,
+// parcelamento de fatura, investimento, empréstimo e ajuste de saldo.
+function ehGastoReal(t) { return t.type === 'despesa' && !t.isTransfer && !isExcludedFromChart(t); }
+
+// Saldo de uma conta até o fim do mês corrente, com os filtros do card Saldo
+function saldoConta(acc) {
+  const limite = hojeLocal().slice(0, 7) + '-31';
+  return S.transactions.reduce((s, t) => {
+    if (t.accountId !== acc.id || !(t.date <= limite)) return s;
+    if (t.type === 'receita') return s + amountBrl(t);
+    return t.type === 'despesa' && t.formaPgto !== 'credito' && t.pago !== false ? s - amountBrl(t) : s;
+  }, 0);
+}
+
 function renderDebitCatBreakdown(txs) {
   debCatTxCache = txs;
   // Só débito, excluir transferências e itens que Paulo não quer ver
@@ -823,7 +840,7 @@ function renderDebitCatBreakdown(txs) {
   el.innerHTML = sorted.slice(0, 12).map(([cat, val], i) => {
     const pct = total > 0 ? (val / total) * 100 : 0;
     const clickable = debCatMode === 'cat';
-    return `<div style="display:flex;align-items:center;gap:12px;${clickable?'cursor:pointer;':''}" ${clickable ? `onclick="debCatDrill('${cat.replace(/'/g,"\\'")}')"` : ''}>
+    return `<div style="display:flex;align-items:center;gap:12px;${clickable?'cursor:pointer;':''}" ${clickable ? `data-cat="${escapeHtml(cat)}" onclick="debCatDrill(this.dataset.cat)"` : ''}>
       <div style="width:10px;height:10px;border-radius:50%;background:${COLORS[i % COLORS.length]};flex-shrink:0;"></div>
       <div style="flex:1;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
@@ -848,8 +865,9 @@ function renderBarDash() {
     const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
     labels.push(MESES[d.getMonth()]);
     const tx = txByTitular(S.transactions.filter(t=>(t.date || '').startsWith(k)));
-    recs.push(tx.filter(t=>t.type==='receita').reduce((s,t)=>s+amountBrl(t),0));
-    desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito').reduce((s,t)=>s+amountBrl(t),0));
+    // mesmos filtros dos cards Receitas e Despesas
+    recs.push(tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0));
+    desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0));
   }
 
   destroyChart('ch-bar-dash');
@@ -1143,11 +1161,11 @@ function calcProjecao(ym) {
   const espAuto = valorTipico(esps);
   const varManual = parseFloat(S.settings.variavelMensal) || 0;   // ajuste manual do gasto variável
   const espM = varManual > 0 ? varManual : espAuto;
-  // saldo atual em contas (não cartão): receitas - despesas lançadas até hoje
+  // saldo atual em contas (não cartão), como o card Saldo: conta pendente e compra no crédito ainda não saíram
   const contas = S.accounts.filter(a => a.accountType !== 'cartao' && (titularFilter === 'ambos' || a.owner === (titularFilter === 'paulo' ? S.settings.u1 : S.settings.u2)));
   const hoje = hojeLocal();
   let saldo = 0;
-  contas.forEach(a => { S.transactions.filter(t => t.accountId === a.id && (t.date || '') <= hoje).forEach(t => { saldo += t.type === 'receita' ? amountBrl(t) : (t.type === 'despesa' ? -amountBrl(t) : 0); }); });
+  contas.forEach(a => { S.transactions.filter(t => t.accountId === a.id && (t.date || '') <= hoje).forEach(t => { saldo += t.type === 'receita' ? amountBrl(t) : (t.type === 'despesa' && t.formaPgto !== 'credito' && t.pago !== false ? -amountBrl(t) : 0); }); });
   const rows = [];
   let acum = saldo;
   for (let i = 1; i <= 3; i++) {
@@ -1203,7 +1221,7 @@ function renderRecent() {
       <div style="width:38px;height:38px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-right:14px;">${cfg.ic}</div>
       <div style="flex:1;">
         <p style="font-size:14px;font-weight:600;color:var(--text);">${escapeHtml(t.desc)}</p>
-        <p style="font-size:12px;color:var(--muted);margin-top:2px;">${t.category} · ${fmtDate(t.date)} · ${t.user}</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(t.category)} · ${fmtDate(t.date)} · ${escapeHtml(t.user)}</p>
       </div>
       <p style="font-size:15px;font-weight:800;color:${cfg.clr};">${cfg.sign}${brl(t.currency==='USD'?usdToBrl(t.amount):t.amount)}</p>
     </div>`;
@@ -1261,7 +1279,7 @@ function renderCreditView() {
   const tabsEl = document.getElementById('cc-card-tabs');
   tabsEl.innerHTML = `<button onclick="ccCardFilter='';renderCreditView()" class="tf-btn ${ccCardFilter==='' ? 'tf-active' : ''}" style="font-size:12px;">Todos</button>` +
     cartoesFiltered.map(c => {
-      const b = BANKS[c.bank];
+      const b = bankOf(c.bank);
       const active = ccCardFilter === c.id;
       return `<button onclick="ccCardFilter='${c.id}';renderCreditView()" class="tf-btn ${active ? 'tf-active' : ''}" style="font-size:12px;">${escapeHtml(b.name)} Cartão</button>`;
     }).join('');
@@ -1272,7 +1290,7 @@ function renderCreditView() {
   // Populate card filter for category breakdown
   const catFilter = document.getElementById('cc-cat-card-filter');
   catFilter.innerHTML = `<option value="">Todos os cartões</option>` +
-    cartoesFiltered.map(c => `<option value="${c.id}">${BANKS[c.bank].name} Cartão</option>`).join('');
+    cartoesFiltered.map(c => `<option value="${c.id}">${escapeHtml(bankOf(c.bank).name)} Cartão</option>`).join('');
 
   // Category breakdown
   renderCreditCatBreakdown();
@@ -1321,13 +1339,13 @@ function renderParcelasFatura(creditTx) {
 
   el.innerHTML = parcelas.map(t => {
     const acc = S.accounts.find(a => a.id === t.accountId);
-    const bankName = acc ? BANKS[acc.bank]?.name || '' : '';
+    const bankName = acc ? escapeHtml(bankOf(acc.bank).name) : '';
     const parcelaInfo = t.parcela || (t.desc.match(/\((\d+\/\d+)\)/)?.[1] || '');
     const descClean = t.desc.replace(/\s*\(?\d+\/\d+\)?\s*$/, '').replace(/\s*\(\(\d+\/\d+\)\)\s*$/, '');
     return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg);border-radius:8px;">
       <div>
         <p style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(descClean)}</p>
-        <p style="font-size:11px;color:var(--muted);">${bankName} · ${fmtDate(t.date)} · <span style="color:#4f46e5;font-weight:600;">${parcelaInfo}</span></p>
+        <p style="font-size:11px;color:var(--muted);">${bankName} · ${fmtDate(t.date)} · <span style="color:#4f46e5;font-weight:600;">${escapeHtml(parcelaInfo)}</span></p>
       </div>
       <p style="font-size:13px;font-weight:700;color:#e11d48;">${brl(amountBrl(t))}</p>
     </div>`;
@@ -1355,7 +1373,7 @@ function renderFaturasChart(cartoes) {
       data.push(total);
     }
     datasets.push({
-      label: BANKS[card.bank].name + ' Cartão',
+      label: bankOf(card.bank).name + ' Cartão',
       data,
       backgroundColor: cardColors[card.id],
       borderRadius: 4
@@ -1456,7 +1474,7 @@ function renderCreditCatBreakdown() {
   el.innerHTML = sorted.slice(0, 12).map(([cat, val], i) => {
     const pct = total > 0 ? (val / total) * 100 : 0;
     const clickable = ccCatMode === 'cat';
-    return `<div style="display:flex;align-items:center;gap:12px;${clickable?'cursor:pointer;':''}" ${clickable ? `onclick="ccCatDrill('${cat.replace(/'/g,"\\'")}')"` : ''}>
+    return `<div style="display:flex;align-items:center;gap:12px;${clickable?'cursor:pointer;':''}" ${clickable ? `data-cat="${escapeHtml(cat)}" onclick="ccCatDrill(this.dataset.cat)"` : ''}>
       <div style="width:10px;height:10px;border-radius:50%;background:${COLORS[i % COLORS.length]};flex-shrink:0;"></div>
       <div style="flex:1;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
@@ -1491,12 +1509,12 @@ function renderCreditRecent() {
   }
   el.innerHTML = recent.map(t => {
     const acc = S.accounts.find(a => a.id === t.accountId);
-    const bankName = acc ? BANKS[acc.bank]?.name || '' : '';
+    const bankName = acc ? escapeHtml(bankOf(acc.bank).name) : '';
     return `<div class="trow" style="display:flex;align-items:center;padding:14px 24px;border-bottom:1px solid var(--bg);">
       <div style="width:38px;height:38px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-right:14px;">💳</div>
       <div style="flex:1;">
         <p style="font-size:14px;font-weight:600;color:var(--text);">${escapeHtml(t.desc)}</p>
-        <p style="font-size:12px;color:var(--muted);margin-top:2px;">${t.category} · ${fmtDate(t.date)} · ${bankName} · ${t.user}</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:2px;">${escapeHtml(t.category)} · ${fmtDate(t.date)} · ${bankName} · ${escapeHtml(t.user)}</p>
       </div>
       <p style="font-size:15px;font-weight:800;color:${t.isNegative ? '#059669' : '#e11d48'};">${t.isNegative ? '+' : '-'}${brl(t.amount)}</p>
     </div>`;

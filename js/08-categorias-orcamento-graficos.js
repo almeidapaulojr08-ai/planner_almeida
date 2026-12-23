@@ -372,7 +372,7 @@ function renderOrcamento() {
   let totalAnual = 0;
   recMeses.innerHTML = MESES.map((m, i) => {
     const ym = `${orcAno}-${String(i+1).padStart(2,'0')}`;
-    const rec = S.transactions.filter(t => t.type === 'receita' && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+    const rec = S.transactions.filter(t => t.type === 'receita' && !t.isTransfer && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
     totalAnual += rec;
     const isActive = i === orcMes;
     return `<div onclick="orcMes=${i};renderOrcamento()" style="display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;${isActive ? 'background:var(--tint-indigo);color:#4f46e5;font-weight:700;' : 'color:var(--text-3);'}transition:background 0.15s;" onmouseover="this.style.background='${isActive?'var(--tint-indigo)':'var(--bg)'}'" onmouseout="this.style.background='${isActive?'var(--tint-indigo)':'transparent'}'">
@@ -384,7 +384,7 @@ function renderOrcamento() {
 
   // Calculate month's receita for %
   const ym = `${orcAno}-${String(orcMes+1).padStart(2,'0')}`;
-  const receitaMes = S.transactions.filter(t => t.type === 'receita' && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
+  const receitaMes = S.transactions.filter(t => t.type === 'receita' && !t.isTransfer && (t.date || '').startsWith(ym)).reduce((s,t) => s + amountBrl(t), 0);
 
   // Build table
   const tbody = document.getElementById('orc-tbody');
@@ -502,7 +502,9 @@ function renderGraficos() {
   const periodo = document.getElementById('graf-periodo').value;
   const [start] = getDateRange(periodo);
   const startStr = start ? `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-01` : null;
-  const noPeriodo = t => !startStr || (t.date || '') >= startStr;
+  // Vai até o fim do mês atual, como as barras: parcelas futuras já lançadas não são gasto do período
+  const fimStr = hojeLocal().slice(0, 7) + '-31';
+  const noPeriodo = t => (!startStr || (t.date || '') >= startStr) && (t.date || '') <= fimStr;
   // Despesa "real": exclui transferências, pagamento de fatura e itens que não contam
   const despReal = S.transactions.filter(t => noPeriodo(t) && t.type==='despesa' && !t.isTransfer && !isExcludedFromChart(t));
 

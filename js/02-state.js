@@ -128,6 +128,19 @@ function bankOf(key) {
   return BANKS[key] || { name: String(key || 'Banco'), color: 'var(--text-3)', bg: 'var(--bg)', currency: 'BRL', svg: '<text x="24" y="31" text-anchor="middle" fill="white" font-size="16">?</text>' };
 }
 
+// ─── VALOR DIGITADO/IMPORTADO ─────────────────────────────────────────────────
+// Lê valor em qualquer formato: "31,90", "31.90", "1.234,56", "1,234.56", "R$ 1.234".
+// O último separador só é decimal se vier seguido de 1 ou 2 dígitos; os outros são de milhar.
+// Texto sem número → NaN. O sinal de menos é preservado.
+function lerValor(txt) {
+  const s = String(txt === null || txt === undefined ? '' : txt).replace(/[^\d.,-]/g, '');
+  const m = s.match(/^(-?)([\d.,]*\d)-?$/);
+  if (!m) return NaN;
+  const dec = m[2].match(/^(.*)[.,](\d{1,2})$/);
+  const inteiro = (dec ? dec[1] : m[2]).replace(/[.,]/g, '') || '0';
+  return parseFloat(m[1] + inteiro + '.' + (dec ? dec[2] : '0'));
+}
+
 // ─── DATA DE HOJE ─────────────────────────────────────────────────────────────
 // 'YYYY-MM-DD' no fuso do aparelho. NÃO usar toISOString() pra isso: ele é UTC, e no Brasil
 // (UTC-3) das 21h à meia-noite já devolve o dia seguinte (e, no último dia, o mês seguinte).
