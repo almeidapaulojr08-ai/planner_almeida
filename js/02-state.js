@@ -149,6 +149,17 @@ function hojeLocal(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Débito sai direto da conta: ninguém precisa marcar como pago. O que tem data futura (recorrente dos
+// próximos meses) fica pendente até o dia chegar e daí conta como pago sozinho, sem gravar nada.
+// Pendências de débito anteriores a DEBITO_AUTO_DESDE continuam como estavam, pra não mexer em saldo antigo.
+// Tem cópia em reports/send_report.js: mudou aqui, muda lá.
+const DEBITO_AUTO_DESDE = '2026-12-23';
+function estaPendente(t) {
+  if (t.pago !== false) return false;
+  if (t.type !== 'despesa' || t.formaPgto === 'credito' || !t.date || t.date < DEBITO_AUTO_DESDE) return true;
+  return t.date > hojeLocal();
+}
+
 // ─── PERSISTENCE ──────────────────────────────────────────────────────────────
 function load() {
   try {

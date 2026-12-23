@@ -176,8 +176,8 @@ function getFilteredTxs(comInvestimento) {
   if (subFil)    txs = txs.filter(t => (t.subcategory || 'Geral') === subFil);
   if (custo)     txs = txs.filter(t => (t.custoTipo || autoCustoTipo(t.category)) === custo);
   const status   = document.getElementById('fil-status')?.value || '';
-  if (status === 'pendente') txs = txs.filter(t => t.pago === false);
-  if (status === 'pago')     txs = txs.filter(t => t.pago !== false);
+  if (status === 'pendente') txs = txs.filter(t => estaPendente(t));
+  if (status === 'pago')     txs = txs.filter(t => !estaPendente(t));
   const recFil   = document.getElementById('fil-recorrente')?.value || '';
   if (recFil === 'sim') txs = txs.filter(t => t.recorrente === true);
   if (recFil === 'nao') txs = txs.filter(t => !t.recorrente);
@@ -229,7 +229,7 @@ function renderHistorico(manterSelecao) {
   // Summary cards (exclui transferências — não são despesa/receita real)
   const rec  = txs.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
   const desp = txs.filter(t=>t.type==='despesa' && !t.isTransfer && !isPgtoFatura(t) && !isParcelamentoFatura(t) && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
-  const pend = txs.filter(t=>t.type==='despesa' && t.pago===false && !t.isTransfer && !isPgtoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
+  const pend = txs.filter(t=>t.type==='despesa' && estaPendente(t) && !t.isTransfer && !isPgtoFatura(t)).reduce((s,t)=>s+amountBrl(t),0);
   // Aportes debitados da conta + lançamentos do tipo investimento (que não aparecem na lista)
   const inv  = getFilteredTxs(true).filter(t=>t.type==='investimento' || ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
   document.getElementById('hist-sum-rec').textContent  = brl(rec);
@@ -260,7 +260,7 @@ function renderHistorico(manterSelecao) {
     const bankIcon = acc ? (acc.accountType === 'cartao' ? '<svg class="ico-sm"><use href="#i-dividas"/></svg>' : '<svg class="ico-sm"><use href="#i-contas"/></svg>') : '';
     const catLabel = escapeHtml((t.category || '') + (t.subcategory ? ' › ' + t.subcategory : ''));
     const pagoTag = t.type === 'despesa'
-      ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${t.pago===false?'var(--tint-amber)':'var(--tint-green)'};color:${t.pago===false?'var(--on-amber)':'var(--on-green)'};margin-left:6px;">${t.pago===false?'Pendente':'Paga'}</span>`
+      ? `<span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:${estaPendente(t)?'var(--tint-amber)':'var(--tint-green)'};color:${estaPendente(t)?'var(--on-amber)':'var(--on-green)'};margin-left:6px;">${estaPendente(t)?'Pendente':'Paga'}</span>`
       : '';
 
     return `<div class="tx-card">
@@ -513,7 +513,7 @@ function renderFaturaDetail() {
     return `<div style="display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bg);gap:10px;">
       <div style="flex:1;min-width:0;">
         <p style="font-size:13px;font-weight:600;color:var(--text);">${escapeHtml(t.desc)}</p>
-        <p style="font-size:11px;color:var(--muted);">${fmtDate(t.date)} · ${escapeHtml((t.category||'')+(t.subcategory?' › '+t.subcategory:''))}${parcelaTag}${custoTag} · ${t.pago===false?'<span style="color:#f59e0b;">Pendente</span>':'<span style="color:#10b981;">Pago</span>'}</p>
+        <p style="font-size:11px;color:var(--muted);">${fmtDate(t.date)} · ${escapeHtml((t.category||'')+(t.subcategory?' › '+t.subcategory:''))}${parcelaTag}${custoTag} · ${estaPendente(t)?'<span style="color:#f59e0b;">Pendente</span>':'<span style="color:#10b981;">Pago</span>'}</p>
       </div>
       <p style="font-size:14px;font-weight:700;color:${val < 0 ? '#059669' : '#e11d48'};flex-shrink:0;">${val < 0 ? '+' : ''}${brl(Math.abs(val))}</p>
       <div style="display:flex;gap:2px;flex-shrink:0;">
@@ -814,7 +814,7 @@ function exportarExcel() {
       `"${accLabel}"`,
       t.user,
       t.amount.toFixed(2).replace('.', ','),
-      t.type === 'despesa' ? (t.pago === false ? 'Pendente' : 'Paga') : ''
+      t.type === 'despesa' ? (estaPendente(t) ? 'Pendente' : 'Paga') : ''
     ].join(';');
   });
 

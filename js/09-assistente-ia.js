@@ -766,11 +766,11 @@ function processChat(message) {
     const mTx = S.transactions.filter(t => txMonth(t, month, year));
     const rec = mTx.filter(t => t.type === 'receita' && !t.isTransfer).reduce((s, t) => s + amountBrl(t), 0);
     // Débito e saldo do mês: mesma conta dos cards do Painel (o que saiu da conta, com pagamento de fatura)
-    const despDeb = mTx.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)).reduce((s, t) => s + amountBrl(t), 0);
+    const despDeb = mTx.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t) && !ehAporte(t)).reduce((s, t) => s + amountBrl(t), 0);
     const despCred = mTx.filter(t => ehGastoReal(t) && t.formaPgto === 'credito').reduce((s, t) => s + amountBrl(t), 0);
     const inv = mTx.filter(t => t.type === 'investimento' || ehAporte(t)).reduce((s, t) => s + amountBrl(t), 0);
     // O aporte não é despesa, mas saiu da conta: entra no saldo do mês, como no Painel
-    const aporteConta = mTx.filter(t => ehAporte(t) && t.formaPgto !== 'credito' && t.pago !== false).reduce((s, t) => s + amountBrl(t), 0);
+    const aporteConta = mTx.filter(t => ehAporte(t) && t.formaPgto !== 'credito' && !estaPendente(t)).reduce((s, t) => s + amountBrl(t), 0);
     const saldo = rec - despDeb - aporteConta;
     return `<b>Resumo de ${MESES_FULL[month]} ${year}</b><br><br>
 <table style="width:100%;border-collapse:collapse;font-size:13px;">

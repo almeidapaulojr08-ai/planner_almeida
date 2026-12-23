@@ -1,7 +1,7 @@
 // Roda todos os testes do FinançasCasal. Uso: node tools/tests/run_all.js
 const { spawnSync } = require('child_process');
 const path = require('path');
-const tests = ['check_syntax.js', 'check_modules.js', 'test_sync.js', 'test_md.js', 'test_inteligencia.js', 'test_fechamento.js', 'test_amortizacao.js', 'test_correcoes.js', 'test_ajustes.js'];
+const tests = ['check_syntax.js', 'check_modules.js', 'test_sync.js', 'test_md.js', 'test_inteligencia.js', 'test_fechamento.js', 'test_amortizacao.js', 'test_correcoes.js', 'test_ajustes.js', 'test_debito.js'];
 let fail = 0;
 for (const t of tests) {
   const r = spawnSync(process.execPath, [path.join(__dirname, t)], { encoding: 'utf8' });

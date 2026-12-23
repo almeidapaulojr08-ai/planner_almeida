@@ -562,13 +562,13 @@ function renderDashConta(ym, ymPrev) {
 
   // SALDO = receitas - débitos pagos (o que realmente entrou/saiu da conta bancária)
   const rec   = mTx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
-  const despDebito = mTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
+  const despDebito = mTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t)).reduce((s,t)=>s+amountBrl(t),0);
   const saldo = rec - despDebito;
 
   // DESPESAS (visão Conta) = tudo que saiu da conta bancária:
   //   débitos pagos (inclui Pgto Fatura) — exclui transferências e crédito individual
   const debitoYM = mTx.filter(t =>
-    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false
+    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t)
   );
   // Aporte é dinheiro guardado: sai da conta (entra no "No mês" do Saldo), mas não é despesa
   const desp = debitoYM.filter(t => !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
@@ -576,10 +576,10 @@ function renderDashConta(ym, ymPrev) {
 
   // Mês anterior
   const pRec   = pTx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0);
-  const pDespDebito = pTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
+  const pDespDebito = pTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t)).reduce((s,t)=>s+amountBrl(t),0);
   const pSaldo = pRec - pDespDebito;
   const debitoPrev = pTx.filter(t =>
-    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)
+    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t) && !ehAporte(t)
   );
   const pDesp = debitoPrev.reduce((s,t)=>s+amountBrl(t),0);
 
@@ -588,7 +588,7 @@ function renderDashConta(ym, ymPrev) {
   // Exclui crédito (não afeta conta bancária) e pendentes (ainda não saíram)
   const acumTx = allTitTx.filter(t => t.date <= ym + '-31');
   const acumRec  = acumTx.filter(t=>t.type==='receita').reduce((s,t)=>s+amountBrl(t),0);
-  const acumDesp = acumTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
+  const acumDesp = acumTx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !estaPendente(t)).reduce((s,t)=>s+amountBrl(t),0);
   const saldoAcumulado = acumRec - acumDesp;
 
   const cs = document.getElementById('c-saldo');
@@ -598,7 +598,7 @@ function renderDashConta(ym, ymPrev) {
   // Saldo acumulado do mês anterior
   const acumTxPrev = allTitTx.filter(t => t.date <= ymPrev + '-31');
   const acumRecPrev  = acumTxPrev.filter(t=>t.type==='receita').reduce((s,t)=>s+amountBrl(t),0);
-  const acumDespPrev = acumTxPrev.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && t.pago !== false).reduce((s,t)=>s+amountBrl(t),0);
+  const acumDespPrev = acumTxPrev.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !estaPendente(t)).reduce((s,t)=>s+amountBrl(t),0);
   const saldoAcumPrev = acumRecPrev - acumDespPrev;
 
   // Percentage change (compara saldo acumulado atual vs anterior)
@@ -634,7 +634,7 @@ function renderDashConta(ym, ymPrev) {
   const despN = debitoYM.filter(t => !ehAporte(t)).length;
   // Pendente: débito pendente do mês (excl transferências, inclui Pgto Fatura)
   const debitoPendYM = mTx.filter(t =>
-    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago === false
+    t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && estaPendente(t)
   );
   const pendente = debitoPendYM.reduce((s,t)=>s+amountBrl(t),0);
   let despSub = `${despN} lançamentos`;
@@ -709,7 +709,7 @@ function renderCardBreakdowns(mTx) {
   accToShow.forEach(a => {
     const accTxAcum = txByTitular(S.transactions).filter(t => t.accountId === a.id && t.date <= ymLimit);
     const rec  = accTxAcum.filter(t=>t.type==='receita').reduce((s,t)=>s+amountRaw(t),0);
-    const desp = accTxAcum.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && t.pago !== false).reduce((s,t)=>s+amountRaw(t),0);
+    const desp = accTxAcum.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !estaPendente(t)).reduce((s,t)=>s+amountRaw(t),0);
     const bal = rec - desp;
     const isUSD = bankOf(a.bank).currency === 'USD';
     const balBrl = isUSD ? usdToBrl(bal) : bal;
@@ -728,7 +728,7 @@ function renderCardBreakdowns(mTx) {
   // Despesas por banco: mesma conta do card Despesas (só o que já saiu, sem transferência)
   let despHtml = '';
   accToShow.forEach(a => {
-    const val = mTx.filter(t => t.accountId === a.id && t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
+    const val = mTx.filter(t => t.accountId === a.id && t.type === 'despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t) && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0);
     despHtml += bankRow(a.bank, val, '#e11d48');
   });
   document.getElementById('breakdown-despesas').innerHTML = despHtml;
@@ -811,7 +811,7 @@ function saldoConta(acc) {
   return S.transactions.reduce((s, t) => {
     if (t.accountId !== acc.id || !(t.date <= limite)) return s;
     if (t.type === 'receita') return s + amountBrl(t);
-    return t.type === 'despesa' && t.formaPgto !== 'credito' && t.pago !== false ? s - amountBrl(t) : s;
+    return t.type === 'despesa' && t.formaPgto !== 'credito' && !estaPendente(t) ? s - amountBrl(t) : s;
   }, 0);
 }
 
@@ -877,7 +877,7 @@ function renderBarDash() {
     const tx = txByTitular(S.transactions.filter(t=>(t.date || '').startsWith(k)));
     // mesmos filtros dos cards Receitas e Despesas
     recs.push(tx.filter(t=>t.type==='receita' && !t.isTransfer).reduce((s,t)=>s+amountBrl(t),0));
-    desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && t.pago !== false && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0));
+    desps.push(tx.filter(t=>t.type==='despesa' && t.formaPgto !== 'credito' && !t.isTransfer && !estaPendente(t) && !ehAporte(t)).reduce((s,t)=>s+amountBrl(t),0));
   }
 
   destroyChart('ch-bar-dash');
@@ -1078,12 +1078,12 @@ function desfazerAcerto(ym) {
 
 // ─── CONTAS DO MÊS PRA CONFIRMAR ──────────────────────────────────────────────
 // Despesas de débito ainda pendentes no mês (recorrentes geradas + lançadas como pendentes).
-// Confirmar = a conta chegou com esse valor (confirmado: true). Continua PENDENTE: pagar é outro
-// passo (editar o lançamento / Vencimentos). "Não veio" = remove só esta ocorrência.
+// Confirmar = a conta chegou com esse valor (confirmado: true). Continua pendente
+// até o dia do débito, quando conta como paga sozinha (estaPendente, 02). "Não veio" = remove só esta ocorrência.
 function renderConfirmar(ym) {
   const el = document.getElementById('dash-confirmar');
   if (!el) return;
-  const pend = txByTitular(S.transactions).filter(t => t.type === 'despesa' && t.pago === false && !t.confirmado && t.formaPgto !== 'credito'
+  const pend = txByTitular(S.transactions).filter(t => t.type === 'despesa' && estaPendente(t) && !t.confirmado && t.formaPgto !== 'credito'
     && !t.isTransfer && !isPgtoFatura(t) && (t.date || '').startsWith(ym)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   if (!pend.length) { el.style.display = 'none'; return; }
   const total = pend.reduce((s, t) => s + amountBrl(t), 0);
@@ -1115,7 +1115,7 @@ function confirmarConta(id) {
   toast(`✅ ${t.desc} confirmada: ${brl(t.amount)}`);
 }
 function confirmarTodas(ym) {
-  const pend = txByTitular(S.transactions).filter(t => t.type === 'despesa' && t.pago === false && !t.confirmado && t.formaPgto !== 'credito' && !t.isTransfer && !isPgtoFatura(t) && (t.date || '').startsWith(ym));
+  const pend = txByTitular(S.transactions).filter(t => t.type === 'despesa' && estaPendente(t) && !t.confirmado && t.formaPgto !== 'credito' && !t.isTransfer && !isPgtoFatura(t) && (t.date || '').startsWith(ym));
   if (!pend.length) return;
   const digitado = t => { const v = parseFloat((document.getElementById('conf-val-' + t.id) || {}).value); return v > 0 ? v : null; };
   const total = pend.reduce((s, t) => s + amountBrl({ ...t, amount: digitado(t) ?? t.amount }), 0);
@@ -1183,7 +1183,7 @@ function calcProjecao(ym) {
   const contas = S.accounts.filter(a => a.accountType !== 'cartao' && (titularFilter === 'ambos' || a.owner === (titularFilter === 'paulo' ? S.settings.u1 : S.settings.u2)));
   const hoje = hojeLocal();
   let saldo = 0;
-  contas.forEach(a => { S.transactions.filter(t => t.accountId === a.id && (t.date || '') <= hoje).forEach(t => { saldo += t.type === 'receita' ? amountBrl(t) : (t.type === 'despesa' && t.formaPgto !== 'credito' && t.pago !== false ? -amountBrl(t) : 0); }); });
+  contas.forEach(a => { S.transactions.filter(t => t.accountId === a.id && (t.date || '') <= hoje).forEach(t => { saldo += t.type === 'receita' ? amountBrl(t) : (t.type === 'despesa' && t.formaPgto !== 'credito' && !estaPendente(t) ? -amountBrl(t) : 0); }); });
   const rows = [];
   let acum = saldo;
   for (let i = 1; i <= 3; i++) {

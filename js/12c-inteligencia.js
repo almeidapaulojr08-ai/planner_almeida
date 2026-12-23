@@ -72,7 +72,7 @@ function _intBase() {
     }
     if (!doTitular) continue;
     b.txs.push(t);
-    if (t.pago === false) b.temPendente = true;
+    if (estaPendente(t)) b.temPendente = true;
     let m = b.meses.get(ym);
     if (!m) b.meses.set(ym, m = { n: 0, rec: 0, recNormal: 0, gasto: 0, gastoNormal: 0, gastoAteHoje: 0, cats: {} });
     m.n++;
@@ -157,7 +157,7 @@ function _intCompromissos(b) {
       cel.txs.forEach(t => cobertos.add(t));
       const base = { tipo: 'conta', id: `${c.id}-${ym}`, nome: c.nome, venc: cel.venc, dias: _intDias(b.hoje, cel.venc), ym };
       if (cel.status === 'aberto' || cel.status === 'atrasado') {
-        const valor = cel.txs.filter(t => t.pago === false).reduce((s, t) => s + _intValor(t), 0);
+        const valor = cel.txs.filter(t => estaPendente(t)).reduce((s, t) => s + _intValor(t), 0);
         itens.push({ ...base, valor, total: cel.total, status: cel.status });
       } else if (cel.status === 'vazio' && i > 0 && cels[i - 1].cel.status !== 'vazio') {
         itens.push({ ...base, valor: 0, total: 0, status: 'sem-lancamento' });   // veio mês passado, ainda não neste
@@ -166,7 +166,7 @@ function _intCompromissos(b) {
   }));
   const de = _intSomaDias(b.hoje, -60), ate = _intSomaDias(b.hoje, 31);
   for (const t of b.txs) {
-    if (t.pago !== false || t.type !== 'despesa' || t.formaPgto === 'credito' || t.isTransfer || t.date < de || t.date > ate || isPgtoFatura(t) || cobertos.has(t)) continue;
+    if (!estaPendente(t) || t.type !== 'despesa' || t.formaPgto === 'credito' || t.isTransfer || t.date < de || t.date > ate || isPgtoFatura(t) || cobertos.has(t)) continue;
     const venc = t.date.slice(0, 10), dias = _intDias(b.hoje, venc), valor = _intValor(t);
     if (valor > 0) itens.push({ tipo: 'conta', id: String(t.id || venc), nome: t.desc, valor, total: valor, venc, dias, ym: venc.slice(0, 7), status: dias < 0 ? 'atrasado' : 'aberto' });
   }

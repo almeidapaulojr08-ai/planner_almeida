@@ -114,6 +114,11 @@ async function main() {
     return t.isNegative ? -base : base;
   };
   const isPgtoFatura = t => (t.desc && t.desc.startsWith('Pagamento Fatura')) || (t.category === 'Taxas' && t.subcategory === 'Pgto Fatura');
+  // Mesma regra de estaPendente() em js/02-state.js (mudou lá, muda aqui): débito conta como pago quando chega o dia
+  const DEBITO_AUTO_DESDE = '2026-12-23';
+  const agora = new Date();
+  const hojeISO = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+  const estaPendente = t => t.pago === false && (t.type !== 'despesa' || t.formaPgto === 'credito' || !t.date || t.date < DEBITO_AUTO_DESDE || t.date > hojeISO);
   // Mesma regra de isExcludedFromChart() em js/06-dashboard.js (mudou lá, muda aqui)
   const ehAporte = t => t.type === 'despesa' && !t.isTransfer && [t.category, t.subcategory].some(x => ['investimento', 'investimentos'].includes(String(x || '').trim().toLowerCase()));
   const isExcl = t => {
@@ -169,7 +174,7 @@ async function main() {
     contas.forEach(a => {
       const acc = txs.filter(t => t.accountId === a.id && (t.date || '') <= ym + '-31');
       const rec = acc.filter(t => t.type === 'receita').reduce((s, t) => s + amountBrl(t), 0);
-      const desp = acc.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && t.pago !== false).reduce((s, t) => s + amountBrl(t), 0);
+      const desp = acc.filter(t => t.type === 'despesa' && t.formaPgto !== 'credito' && !estaPendente(t)).reduce((s, t) => s + amountBrl(t), 0);
       const bal = rec - desp; saldoTotal += bal;
       L.push(`• ${esc(a.label || bankName(a))}: <b>${brl(bal)}</b>`);
     });

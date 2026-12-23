@@ -9,7 +9,7 @@ function setType(t) {
 
   const isDespesa = t === 'despesa';
   const isTransf  = t === 'transferencia';
-  document.getElementById('f-row-pago').style.display       = isDespesa ? 'block' : 'none';
+  document.getElementById('f-row-pago').style.display       = 'none';   // só no crédito (setFormaPgto)
   document.getElementById('f-row-pagamento').style.display  = isDespesa ? 'block' : 'none';
   document.getElementById('f-row-recorrente').style.display = isDespesa ? 'block' : 'none';
   document.getElementById('f-row-compartilhada').style.display = isDespesa ? 'block' : 'none';
@@ -56,6 +56,8 @@ function setFormaPgto(tipo) {
   refreshFaturaForm();
   // Show/hide parcelamento (only for crédito)
   document.getElementById('f-row-parcela').style.display = !isD ? 'block' : 'none';
+  // Débito já nasce pago: a caixa "Marcar como paga" só existe no crédito
+  document.getElementById('f-row-pago').style.display = !isD ? 'block' : 'none';
   if (isD) {
     document.getElementById('f-parcelado').checked = false;
     document.getElementById('f-parcela-num-row').style.display = 'none';
@@ -349,7 +351,7 @@ function saveTransacao(e) {
     date:         date,
     user:         document.getElementById('f-usuario').value,
     notes:        document.getElementById('f-notas').value.trim(),
-    pago:         isDespesa ? document.getElementById('f-pago').checked : true,
+    pago:         isCredito ? document.getElementById('f-pago').checked : true,
     formaPgto:    isDespesa ? formaPgto : null,
     recorrente:   isDespesa ? document.getElementById('f-recorrente').checked : false,
     compartilhada: isDespesa ? document.getElementById('f-compartilhada').checked : false,
@@ -414,7 +416,8 @@ function saveTransacao(e) {
         amount: amountRaw,
         date: addMesesData(date, i),   // dia 31 vira 28/30 nos meses curtos, sem pular mês
         recorrente: true,
-        pago: i === 0 ? baseTx.pago : false
+        // Débito: mês que já passou nasce pago; o futuro vira pago sozinho no dia (estaPendente)
+        pago: i === 0 ? baseTx.pago : !isCredito && addMesesData(date, i) <= hojeLocal()
       };
       if (isCredito) {
         // Fatura escolhida no campo vale pra 1ª; as demais seguem mês a mês
@@ -519,9 +522,12 @@ function abrirEditModal(id) {
     onEditCatChange();
     if (t.subcategory) ensureSelOption('ed-subcategory', t.subcategory);
   }
-  if (t.type === 'despesa') document.getElementById('ed-pago').checked = t.pago !== false;
+  document.getElementById('ed-pago').checked = !estaPendente(t);
   if (t.type === 'despesa') document.getElementById('ed-recorrente').checked = t.recorrente === true;
   if (t.type === 'despesa') document.getElementById('ed-compartilhada').checked = t.compartilhada === true;
+  // Débito já pago não mostra a caixa; só o que ainda está pendente (dá pra adiantar)
+  _edDebitoPendente = t.formaPgto !== 'credito' && estaPendente(t);
+  mostrarPagoEdicao();
   refreshFaturaEdit(false);
   if (t.type === 'despesa') {
     setEditCustoTipo(t.custoTipo || autoCustoTipo(t.category));
@@ -534,6 +540,11 @@ function abrirEditModal(id) {
 // O que está escrito no formulário de edição agora. Comparado com a leitura feita ao abrir,
 // diz quais campos a pessoa realmente mudou.
 let _edOriginal = null;
+let _edDebitoPendente = false;
+function mostrarPagoEdicao() {
+  const mostra = document.getElementById('ed-type').value === 'despesa' && (editFormaPgto === 'credito' || _edDebitoPendente);
+  document.getElementById('ed-row-pago').style.display = mostra ? 'block' : 'none';
+}
 function lerFormEdicao() {
   const v = id => document.getElementById(id).value;
   const marcado = id => document.getElementById(id).checked;
@@ -570,7 +581,7 @@ function onEditTypeChange() {
   const isDespesa = tipo === 'despesa';
 
   document.getElementById('ed-row-pagamento').style.display = isDespesa ? 'block' : 'none';
-  document.getElementById('ed-row-pago').style.display = isDespesa ? 'block' : 'none';
+  mostrarPagoEdicao();
   document.getElementById('ed-row-recorrente').style.display = isDespesa ? 'block' : 'none';
   document.getElementById('ed-row-compartilhada').style.display = isDespesa ? 'block' : 'none';
   document.getElementById('ed-row-custo-tipo').style.display = isDespesa ? 'block' : 'none';
@@ -631,8 +642,10 @@ function onEditCatChange() {
 }
 
 function setEditFormaPgto(tipo) {
-  editFormaPgto = tipo;
   const isD = tipo === 'debito';
+  // Trocou a forma: débito já sai pago; crédito volta a depender da fatura
+  if (tipo !== editFormaPgto) document.getElementById('ed-pago').checked = isD;
+  editFormaPgto = tipo;
   document.getElementById('ed-btn-debito').className = 'opt-btn' + (isD ? ' is-on' : '');
   document.getElementById('ed-btn-credito').className = 'opt-btn' + (!isD ? ' is-on' : '');
   onEditTypeChange();
